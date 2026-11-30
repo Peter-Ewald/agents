@@ -24,7 +24,7 @@ Without any file in the repo. The setup is per machine:
 | Subagents | `~/.claude/agents` is symlinked to [`.claude/agents/`](.claude/README.md) |
 | Skills | Each skill is symlinked individually into `~/.claude/skills/`. The nine `semeval-*` skills link to `~/Projects/Semantic_Evaluation/agent_skills/` instead of this repo |
 | Scripts | The `wave` skill calls `board.py`, `new-wave-worktree.sh` and `sync_main.py`, and the `deck-visual-check` agent calls `render_deck.py`, by absolute path from `~/Projects/agents/.claude/scripts/`; nothing is linked |
-| Hooks, statusline, subagent model | Set once in `~/.claude/settings.json` |
+| Hooks, statusline, subagent model, the scripts' allow rules and auto mode entries | Set once in `~/.claude/settings.json`; the ones waves need are listed in [`docs/05-parallel-waves.md`](docs/05-parallel-waves.md#the-global-settings-waves-need) |
 
 The one per-repo file is an optional `.worktreeinclude`, which copies gitignored files such as `.env` into
 the worktrees Claude Code creates. See

@@ -17,6 +17,7 @@ explains how the pieces fit and why.
 - [The coordination board](#the-coordination-board)
 - [The coordinator](#the-coordinator)
 - [Constraints this rests on](#constraints-this-rests-on)
+- [The global settings waves need](#the-global-settings-waves-need)
 
 ## Two chats
 
@@ -296,8 +297,22 @@ repo's `CLAUDE.md` as its first step.
 | Background subagents need `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset, in `~/.claude/settings.json` and in the environment Claude Code starts from (a shell profile, VS Code) | The coordinator checks it at setup and starts no wave while it is set |
 | The Agent tool has no parameter for a name or for background: a subagent runs in the background by default, and the call returns its agent ID | The coordinator stores that ID as the plan entry's `agent` and addresses the wave by it |
 | An idle session wakes only on a message, a finished subagent or a Monitor event; hooks run only around its own tool calls | The coordinator keeps `board.py watch-for-work` running as a Monitor and re-arms it on every 30-minute expiry |
-| Auto mode drops allow rules that name an interpreter, such as `Bash(python3 …)` | The board scripts are run as they are (`~/Projects/agents/.claude/scripts/board.py …`), so the rule for that folder covers them |
+| Auto mode drops allow rules that name an interpreter, such as `Bash(python3 …)`, and rules whose wildcard covers a folder, such as `Bash(~/Projects/agents/.claude/scripts/*)`; `/permissions` lists only the rules it keeps. A call no kept rule covers goes to the auto mode classifier, which reads a plan filed as `ready` as an agent approving its own work | Each script has an allow rule of its own, with the wildcard only after its name, and is run as it is, never through `python3` or `bash`. `autoMode` entries tell the classifier what the board is; see [The global settings waves need](#the-global-settings-waves-need) |
 | A background subagent is denied any permission not already granted | Batch waves rely on auto mode and allow rules for git, the test runners, `az repos`, `gh` and `eval-dataset`. Completing an Azure Repos PR runs `az rest`, which has no allow rule because one would cover every Azure API; auto mode decides on it |
 | A message from another session never counts as your consent | Parallel sessions run in the same permission mode |
 | Subagent model order: per-call `model`, then the agent file's `model:`, then `CLAUDE_CODE_SUBAGENT_MODEL` | Tiers are agent files with their own `model:` and `effort:` |
 | Claude Code's own worktree creation works only for the session's current repo | The coordinator's waves create worktrees with `new-wave-worktree.sh` |
+
+## The global settings waves need
+
+Waves run in auto mode, so what they may do without a prompt is set in `~/.claude/settings.json`, which
+no repo versions. The coordinator checks the first two rows at setup.
+
+| Setting | Holds | Without it |
+|---|---|---|
+| `permissions.allow` | `Bash(~/Projects/agents/.claude/scripts/board.py:*)` and the same for `sync_main.py` and `new-wave-worktree.sh`, each twice: with `~` and with the absolute path, since a rule matches the command's text and agents call the scripts either way | Every board write, worktree and sync goes to the classifier |
+| `autoMode.allow` | An entry saying that `board.py` writes the user's coordination board under `~/.claude/coordination/`, and that a plan filed as `ready` or `running` records a plan the user approved in plan mode | The classifier refuses to file an approved plan as self-approval |
+| `autoMode.environment` | That sessions start in `~/Projects`, a folder (not a repository) of the user's repositories with their roles; that `~/.claude/plans/` holds approved plans; that `.env.template` and `.env.example` list only variable names | The classifier takes the working directory for one repository, and refuses reads of the templates the repos' instructions point to |
+
+`claude auto-mode config` prints what the classifier is given; `/permissions` → *Recently blocked* shows a
+refused call with its reason.

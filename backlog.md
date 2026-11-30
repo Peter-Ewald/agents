@@ -33,8 +33,9 @@ in a pod repo that waits on it with a `merge` hold.
 
 What to watch, and fix in the harness where it fails:
 
-- Whether a background `wave-runner` gets every permission it needs in auto mode with the allow rules in
-  `~/.claude/settings.json`, or stops on a denied call.
+- Whether a background `wave-runner` gets every permission it needs in auto mode with the global settings
+  in [`docs/05-parallel-waves.md`](docs/05-parallel-waves.md) ("The global settings waves need"), or
+  stops on a denied call.
 - Whether the guard catches every way the agent lands on `main` (`az repos pr` variants, `gh pr merge`).
 - Whether the parked wave's handover is enough for a fresh `wave-runner` to integrate without asking.
 - Token use of the coordinator, a `wave-runner` and each tier against the `autoCompactWindow` values set
