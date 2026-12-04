@@ -1,13 +1,40 @@
-"""Shell-command parsing shared by the hooks that inspect a Bash tool command.
+"""The agent's Bash shell as Python sees it: parsing commands, and the paths it writes.
 
 Splits a command into its simple commands with the directory each one runs in, resolves the
 directory and subcommand of a `git` invocation, and works out the directory a shell is left in
-after a command. Standard library only.
+after a command. On Windows the shell is Git Bash, which spells `C:/x` as `/c/x`;
+`to_native_path` converts such a path and `shell_tmp_dir` names the folder the shell calls
+`/tmp`. Standard library only.
 """
 
 import os
 import re
 import shlex
+import tempfile
+
+_GIT_BASH_DRIVE = re.compile(r"^/([A-Za-z])(?:/(.*))?$", re.DOTALL)
+
+
+def to_native_path(path):
+    """A Git Bash drive path as a native Windows path; any other path unchanged.
+
+    On Windows `/<letter>` or `/<letter>/rest` becomes `<LETTER>:/rest` (`/c` is `C:/`,
+    `/d/x` is `D:/x`). Paths such as `C:/x`, `rel/x`, `/usr/bin` and `~/x` stay as they are, and
+    so does everything on other systems. Git Bash maps `/tmp/...` to the temp folder, which
+    this does not know: after a `join` it names `C:/tmp`. That is conservative, not wrong; use
+    `shell_tmp_dir` where the real folder matters.
+    """
+    if os.name != "nt":
+        return path
+    match = _GIT_BASH_DRIVE.match(path)
+    if match is None:
+        return path
+    return f"{match.group(1).upper()}:/{match.group(2) or ''}"
+
+
+def shell_tmp_dir():
+    """The folder the agent's shell calls `/tmp`."""
+    return tempfile.gettempdir() if os.name == "nt" else "/tmp"
 
 
 def _tokens_of(part):
@@ -33,7 +60,9 @@ def segments_with_directory(command, cwd):
             continue
         tokens = _tokens_of(part)
         if len(tokens) >= 2 and tokens[0] == "cd":
-            directory = os.path.join(directory, os.path.expanduser(tokens[1]))
+            directory = os.path.join(
+                directory, os.path.expanduser(to_native_path(tokens[1]))
+            )
             continue
         while tokens and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[0]):
             tokens = tokens[1:]
@@ -54,7 +83,7 @@ def git_target(tokens, directory):
     rest, i = tokens[1:], 0
     while i < len(rest) and rest[i].startswith("-"):
         if rest[i] == "-C" and i + 1 < len(rest):
-            directory = os.path.join(directory, rest[i + 1])
+            directory = os.path.join(directory, to_native_path(rest[i + 1]))
             i += 1
         elif rest[i] == "-c":
             i += 1
@@ -160,6 +189,6 @@ def persistent_directory(command, cwd):
         if target == "-" or "$" in target or "`" in target:
             return None
         directory = os.path.normpath(
-            os.path.join(directory, os.path.expanduser(target))
+            os.path.join(directory, os.path.expanduser(to_native_path(target)))
         )
     return directory

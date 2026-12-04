@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """Fast-forward a repo's main checkout to ``origin/main``, or say in one line why not.
 
 Every wave runs in its own git worktree, so the main checkout of a repo is rarely touched and
@@ -37,6 +37,31 @@ class _GitResult:
         self.timed_out = timed_out
 
 
+# git runs in a process group of its own, so a timeout can kill it with its ssh child.
+_OWN_PROCESS_GROUP = (
+    {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    if os.name == "nt"
+    else {"start_new_session": True}
+)
+
+
+def _kill_process_tree(proc: subprocess.Popen) -> None:
+    """Kill ``proc`` and every process it started; ``proc.kill()`` alone if that fails."""
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+            )
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except (OSError, subprocess.CalledProcessError):
+        proc.kill()
+
+
 def _git(cwd: str, *args: str, timeout: float | None = None, no_prompt: bool = False):
     env = dict(os.environ)
     if no_prompt:
@@ -49,16 +74,13 @@ def _git(cwd: str, *args: str, timeout: float | None = None, no_prompt: bool = F
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        start_new_session=True,
+        **_OWN_PROCESS_GROUP,
     )
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         # git's ssh child keeps the pipes open after git dies, so kill the whole group.
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            proc.kill()
+        _kill_process_tree(proc)
         out, err = proc.communicate()
         return _GitResult(-1, out or "", err or "", timed_out=True)
     return _GitResult(proc.returncode, out, err)

@@ -21,7 +21,9 @@ if ! grep -q "^## \[$VERSION\]" "$PKG_DIR/CHANGELOG.md"; then
   exit 1
 fi
 
-sed -i '' "s/^version = \".*\"/version = \"$VERSION\"/" "$PKG_DIR/pyproject.toml"
+# -i.bak, then removing the backup, is the in-place form both BSD sed (macOS) and GNU sed accept.
+sed -i.bak "s/^version = \".*\"/version = \"$VERSION\"/" "$PKG_DIR/pyproject.toml"
+rm -f "$PKG_DIR/pyproject.toml.bak"
 
 # Before publishing, so a project that cannot take the new version stops the release.
 LOCKS="$("$SCRIPT_DIR/relock-editable.sh" "$PACKAGE")"

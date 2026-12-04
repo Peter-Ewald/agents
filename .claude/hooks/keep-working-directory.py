@@ -24,15 +24,19 @@ import sys
 sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "scripts")
 )
-from shell_command import persistent_directory
+from shell_command import persistent_directory, to_native_path
 
 
 def _same(a, b):
-    return bool(a and b) and os.path.realpath(a) == os.path.realpath(b)
+    if not (a and b):
+        return False
+    return os.path.normcase(os.path.realpath(to_native_path(a))) == os.path.normcase(
+        os.path.realpath(to_native_path(b))
+    )
 
 
 def _is_worktree_root(path):
-    parent = os.path.dirname(os.path.normpath(path))
+    parent = os.path.dirname(os.path.normpath(to_native_path(path)))
     return os.path.basename(parent) == "worktrees" and (
         os.path.basename(os.path.dirname(parent)) == ".claude"
     )

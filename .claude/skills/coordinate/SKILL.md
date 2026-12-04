@@ -24,10 +24,11 @@ this order:
    If it prints `1` or `true`, stop and start no wave: tell the user that every wave would run in the
    foreground and block you until it returns, that the variable has to come out of their shell profile,
    and that VS Code (or the terminal) has to restart for that to take effect.
-2. **Check that the scripts run without the classifier.** Run
-   `jq '.permissions.allow, .autoMode.allow' ~/.claude/settings.json`. It must list a rule for each of
+2. **Check that the scripts run without the classifier.** Read `~/.claude/settings.json` and look at
+   `permissions.allow` and `autoMode.allow`. They must list a rule for each of
    `board.py`, `sync_main.py` and `new-wave-worktree.sh` with the wildcard after the script's name (such as
-   `Bash(~/Projects/agents/.claude/scripts/board.py:*)`), in the `~` and the absolute form, and an
+   `Bash(~/Projects/agents/.claude/scripts/board.py:*)`), in the `~` form and in every absolute spelling
+   the shell uses (on Windows both `/c/Users/...` and `C:/Users/...`), and an
    `autoMode.allow` entry for the coordination board. A rule for the whole scripts folder does not count:
    auto mode drops it. If one is missing, tell the user which, that a wave will stop on a refused board
    write, worktree or sync, and point to `~/Projects/agents/docs/05-parallel-waves.md`, "The global

@@ -23,7 +23,7 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "scripts")
 )
 import board
-from shell_command import git_target, segments_with_directory
+from shell_command import git_target, segments_with_directory, to_native_path
 
 MAIN_BRANCHES = ("main", "master")
 
@@ -71,7 +71,7 @@ def rest_completes_pr(args, directory):
         return False
     if body.startswith("@"):
         try:
-            path = os.path.join(directory, os.path.expanduser(body[1:]))
+            path = os.path.join(directory, os.path.expanduser(to_native_path(body[1:])))
             with open(path) as handle:
                 body = handle.read()
         except OSError:

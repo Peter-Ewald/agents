@@ -1,6 +1,7 @@
 .boost/
 .vscode/
 .DS_Store
+__pycache__/
 
 # graphify pilot — third-party installer output, landed here because ~/.claude/skills
 # resolves through this repo's own symlink. Not ours to track either way; remove this

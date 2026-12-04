@@ -3,7 +3,8 @@
 
 Runs after every tool call, so the no-change path only stats the board folder's files. State
 (cwd -> repo mapping and the last seen name -> mtime snapshot) lives in
-/tmp/claude-coordination-watch-<session_id>.json. The first call of a session only records the
+claude-coordination-watch-<session_id>.json in the folder the agent's shell calls /tmp
+(`shell_tmp_dir`: `%TEMP%` on Windows). The first call of a session only records the
 snapshot; the SessionStart inject hook already covered the start.
 """
 
@@ -15,6 +16,7 @@ sys.path.insert(
     0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "scripts")
 )
 import board
+from shell_command import shell_tmp_dir
 
 
 def snapshot(folder):
@@ -37,7 +39,9 @@ def main():
 
     cwd = event.get("cwd") or os.getcwd()
     session = str(event.get("session_id") or "unknown")
-    state_path = f"/tmp/claude-coordination-watch-{session}.json"
+    state_path = os.path.join(
+        shell_tmp_dir(), f"claude-coordination-watch-{session}.json"
+    )
     try:
         with open(state_path) as handle:
             state = json.load(handle)

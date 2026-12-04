@@ -11,7 +11,8 @@
 
 Prints nothing when none applies.
 
-The wave-phase file lives at /tmp/claude-wave-phase-<session_id> — a fixed path derived
+The wave-phase file is claude-wave-phase-<session_id> in the folder the agent's shell calls /tmp
+(`%TEMP%` on Windows) — a fixed path derived
 only from the session ID, since this script and the `wave` skill run as separate
 processes that don't share any other state. The board is read through `scripts/board.py`.
 """
@@ -22,6 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "scripts"))
+from shell_command import shell_tmp_dir
 
 SHOWN_BLOCKED = 2
 
@@ -30,8 +32,8 @@ def phase(event):
     session_id = event.get("session_id")
     if not session_id:
         return ""
-    phase_file = Path(f"/tmp/claude-wave-phase-{session_id}")
-    return phase_file.read_text().strip() if phase_file.exists() else ""
+    phase_file = Path(shell_tmp_dir(), f"claude-wave-phase-{session_id}")
+    return phase_file.read_text(encoding="utf-8").strip() if phase_file.exists() else ""
 
 
 def blocked():
