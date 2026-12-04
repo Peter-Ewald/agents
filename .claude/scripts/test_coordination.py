@@ -9,6 +9,7 @@ import filecmp
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,58 @@ HOOKS = os.path.join(HERE, "..", "hooks")
 BOARD = os.path.join(HERE, "board.py")
 WORKTREE_SH = os.path.join(HERE, "new-wave-worktree.sh")
 REPO = "Repo_X"
+
+# On Windows the hooks and the statusline run with PYTHONUTF8=1 from ~/.claude/settings.json; without it
+# Python reads and writes text as cp1252. Every script this suite starts inherits the same setting, and
+# every subprocess output is read as UTF-8.
+if os.name == "nt":
+    os.environ["PYTHONUTF8"] = "1"
+
+
+def _script_argv(path):
+    r"""The argv that starts a hook or script by path.
+
+    Windows cannot start a file by its shebang, so there the interpreter is named: this Python for
+    a .py file, Git's bash (found on PATH, never a bare "bash", which CreateProcess resolves to
+    WSL's System32\bash.exe first) for a .sh file. Elsewhere the file itself, so the shebang
+    stays tested.
+    """
+    if os.name != "nt":
+        return [path]
+    if path.endswith(".sh"):
+        return [shutil.which("bash"), path]
+    return [sys.executable, path]
+
+
+def _bash_path(path):
+    r"""PATH as an agent writes a native path into a Bash command: C:\x\y as C:/x/y.
+
+    Unquoted backslashes are escapes in Bash (and in the hooks' shlex parsing), so a command never
+    carries them. Unchanged outside Windows.
+    """
+    return path.replace("\\", "/")
+
+
+def _shell_command():
+    """shell_command.py imported on demand, so a function the wave has not written yet fails only
+    the tests that call it, not the import of this module."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import shell_command
+
+    return shell_command
+
+
+def _shell_tmp_dir():
+    return _shell_command().shell_tmp_dir()
+
+
+def _msys_path(path):
+    r"""PATH (a native Windows path) in Git Bash spelling: C:\x\y becomes /c/x/y."""
+    drive, rest = os.path.splitdrive(path)
+    return "/" + drive[0].lower() + rest.replace("\\", "/")
+
+
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "t",
     "GIT_AUTHOR_EMAIL": "t@example.com",
@@ -60,7 +113,7 @@ class Env:
             env=self.env,
             check=True,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
         ).stdout.strip()
 
     def board_cli(self, *args):
@@ -69,17 +122,17 @@ class Env:
             env=self.env,
             check=False,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
         )
 
     def hook(self, name, payload):
         return subprocess.run(
-            [os.path.join(HOOKS, name)],
+            _script_argv(os.path.join(HOOKS, name)),
             input=json.dumps(payload),
             env=self.env,
             check=False,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
         )
 
     def guard(self, command, cwd=None):
@@ -98,7 +151,13 @@ class Env:
         )
 
     def cleanup(self):
-        state = f"/tmp/claude-coordination-watch-{self.session}.json"
+        try:
+            tmp = _shell_tmp_dir()
+        except AttributeError:
+            # Without shell_tmp_dir() every test using Env would fail here; the tests that
+            # depend on the folder fail on their own.
+            return
+        state = os.path.join(tmp, f"claude-coordination-watch-{self.session}.json")
         if os.path.exists(state):
             os.unlink(state)
 
@@ -155,7 +214,7 @@ def test_merge_hold_blocks_main_push(env):
         "git push origin HEAD:main",
         "git push origin wave-12-x:main",
         "az repos pr update --id 5 --status completed",
-        f"cd {env.repo} && gh pr merge 5",
+        f"cd {_bash_path(env.repo)} && gh pr merge 5",
         rest + inline,
         "printf '{}' > \"$BODY\" && " + rest + '--body "@$BODY"',
     ):
@@ -260,11 +319,11 @@ def test_new_wave_worktree(env):
 
     def run():
         return subprocess.run(
-            [WORKTREE_SH, env.repo, "wave-14-y"],
+            [*_script_argv(WORKTREE_SH), env.repo, "wave-14-y"],
             env=env.env,
             check=False,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
         )
 
     first = run()
@@ -299,7 +358,7 @@ def test_blocked_plans_listed_and_shown(env):
         return _statusline(env, payload)
 
     assert statusline({}) == f"⚠ 2 blocked: {REPO}/p1, {REPO}/p3"
-    phase_file = f"/tmp/claude-wave-phase-{env.session}"
+    phase_file = os.path.join(_shell_tmp_dir(), f"claude-wave-phase-{env.session}")
     with open(phase_file, "w") as handle:
         handle.write("wave-12 — Implement\n")
     try:
@@ -379,7 +438,7 @@ def _changelog_hook(env, command):
 def test_changelog_hook_checks_repo_after_cd(env):
     """AC4: a commit after cd into a repo is checked in that repo, not the start folder."""
     _stage_version_bump(env, changelog=False)
-    result = _changelog_hook(env, f"cd {env.repo} && git commit -m x")
+    result = _changelog_hook(env, f"cd {_bash_path(env.repo)} && git commit -m x")
     assert result.returncode == 2, (
         f"exit {result.returncode}: the hook checks the start folder, not {env.repo}"
     )
@@ -390,7 +449,7 @@ def test_changelog_hook_checks_repo_after_cd(env):
 def test_changelog_hook_checks_repo_of_git_dash_c(env):
     """AC5: a commit with git -C is checked in the named repo."""
     _stage_version_bump(env, changelog=False)
-    result = _changelog_hook(env, f"git -C {env.repo} commit -m x")
+    result = _changelog_hook(env, f"git -C {_bash_path(env.repo)} commit -m x")
     assert result.returncode == 2, (
         f"exit {result.returncode}: the hook checks the start folder, not {env.repo}"
     )
@@ -399,7 +458,7 @@ def test_changelog_hook_checks_repo_of_git_dash_c(env):
 @with_env
 def test_changelog_hook_passes_complete_release_after_cd(env):
     """AC6: a version bump with its CHANGELOG.md staged passes after cd."""
-    command = f"cd {env.repo} && git commit -m x"
+    command = f"cd {_bash_path(env.repo)} && git commit -m x"
     # Precondition: the hook does look into the repo, so the pass below is due to the changelog.
     _stage_version_bump(env, changelog=False)
     blocked = _changelog_hook(env, command)
@@ -424,11 +483,11 @@ def test_new_wave_worktree_copies_personal_rules(env):
 
     def run():
         return subprocess.run(
-            [WORKTREE_SH, env.repo, "wave-99-x"],
+            [*_script_argv(WORKTREE_SH), env.repo, "wave-99-x"],
             env=env.env,
             check=False,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
         )
 
     first = run()
@@ -569,7 +628,7 @@ def test_watch_for_work_loop_reports_while_running(env):
         env=env.env,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        encoding="utf-8",
     )
     lines = queue.Queue()
     threading.Thread(
@@ -632,17 +691,17 @@ def test_set_accepts_pairs_after_option(env):
 PROJECT = "/projects"
 
 
-def _keep_dir(command, cwd=PROJECT, agent_id=None):
+def _keep_dir(command, cwd=PROJECT, agent_id=None, project=PROJECT):
     payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": cwd}
     if agent_id:
         payload["agent_id"] = agent_id
     return subprocess.run(
-        [os.path.join(HOOKS, "keep-working-directory.py")],
+        _script_argv(os.path.join(HOOKS, "keep-working-directory.py")),
         input=json.dumps(payload),
-        env=dict(os.environ, CLAUDE_PROJECT_DIR=PROJECT),
+        env=dict(os.environ, CLAUDE_PROJECT_DIR=project),
         check=False,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
 
 
@@ -650,9 +709,10 @@ def test_keep_dir_blocks_cd_into_repo():
     """A top-level cd into a repo would carry over in the main session: blocked."""
     result = _keep_dir(f"cd {PROJECT}/RepoA && git status -sb")
     assert result.returncode == 2, result.stderr
-    assert f"{PROJECT}/RepoA" in result.stderr and "git -C" in result.stderr, (
-        result.stderr
-    )
+    assert (
+        f"{PROJECT}/RepoA" in result.stderr.replace("\\", "/")
+        and "git -C" in result.stderr
+    ), result.stderr
 
 
 def test_keep_dir_blocks_relative_cd_and_unresolvable_targets():
@@ -688,9 +748,9 @@ def test_keep_dir_reads_quotes_nested_in_command_substitution():
     allowed = _keep_dir(f"( cd {PROJECT}/RepoA && for f in $(ls); do {nested}; done )")
     assert allowed.returncode == 0, allowed.stderr
     blocked = _keep_dir(f"{nested}; cd RepoA")
-    assert blocked.returncode == 2 and f"{PROJECT}/RepoA" in blocked.stderr, (
-        blocked.stderr
-    )
+    assert blocked.returncode == 2 and f"{PROJECT}/RepoA" in blocked.stderr.replace(
+        "\\", "/"
+    ), blocked.stderr
 
 
 def test_keep_dir_allows_wave_worktree_root_only():
@@ -712,18 +772,18 @@ def test_keep_dir_ignores_subagents():
 
 INBOX_POINTER = (
     "Requests and notices are the repo's inbox: raise them per instructions.md "
-    '§ "A repo\'s inbox" once the session\'s work concerns that repo.'
+    "§ \"A repo's inbox\" once the session's work concerns that repo."
 )
 
 
 def _statusline(env, payload):
     return subprocess.run(
-        [os.path.join(HERE, "..", "statusline.py")],
+        _script_argv(os.path.join(HERE, "..", "statusline.py")),
         input=json.dumps(payload),
         env=env.env,
         check=False,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     ).stdout.strip()
 
 
@@ -771,7 +831,7 @@ def test_statusline_orders_phase_blocked_inbox(env):
     # AC2
     _file_inbox_board(env)
     env.board_cli("file", "plan", "p1", "--repo", REPO, "status=blocked")
-    phase_file = f"/tmp/claude-wave-phase-{env.session}"
+    phase_file = os.path.join(_shell_tmp_dir(), f"claude-wave-phase-{env.session}")
     with open(phase_file, "w") as handle:
         handle.write("wave-12 — Implement\n")
     try:
@@ -902,11 +962,11 @@ def _sync_module():
 def _sync_cli(env, *args):
     assert os.path.exists(SYNC_MAIN), f"{SYNC_MAIN} does not exist"
     return subprocess.run(
-        [SYNC_MAIN, *args],
+        [*_script_argv(SYNC_MAIN), *args],
         env=env.env,
         check=False,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
 
 
@@ -930,7 +990,11 @@ def _teammate_push(env, files=None, commits=1):
         env.git("clone", env.remote, mate, cwd=env.tmp)
     env.git("pull", "--ff-only", "origin", "main", cwd=mate)
     for number in range(commits):
-        changes = files if (files and number == 0) else {f"mate-{uuid.uuid4().hex}.txt": "x\n"}
+        changes = (
+            files
+            if (files and number == 0)
+            else {f"mate-{uuid.uuid4().hex}.txt": "x\n"}
+        )
         for name, content in changes.items():
             _write(os.path.join(mate, name), content)
             env.git("add", name, cwd=mate)
@@ -998,8 +1062,8 @@ def test_sync_leaves_other_branch_alone(env):
     teammate = _teammate_push(env)
     result = _sync_cli(env, env.repo)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == f"{REPO}: not synced, checkout is on wave-12-x", repr(
-        result.stdout
+    assert result.stdout.strip() == f"{REPO}: not synced, checkout is on wave-12-x", (
+        repr(result.stdout)
     )
     assert env.git("branch", "--show-current") == "wave-12-x"
     assert env.git("rev-parse", "HEAD") == head
@@ -1019,7 +1083,8 @@ def test_sync_refuses_main_with_unpushed_commits(env):
     result = _sync_cli(env, env.repo)
     assert result.returncode == 0, result.stderr
     assert (
-        result.stdout.strip() == f"{REPO}: not synced, main has 1 commit origin/main lacks"
+        result.stdout.strip()
+        == f"{REPO}: not synced, main has 1 commit origin/main lacks"
     ), repr(result.stdout)
     assert env.git("rev-parse", "main") == local
 
@@ -1070,9 +1135,9 @@ def test_sync_reports_unreachable_remote(env):
     result = _sync_cli(env, env.repo)
     assert result.returncode == 0, result.stderr
     line = result.stdout.strip()
-    assert line.startswith(f"{REPO}: not synced, fetch failed (") and line.endswith(")"), (
-        repr(line)
-    )
+    assert line.startswith(f"{REPO}: not synced, fetch failed (") and line.endswith(
+        ")"
+    ), repr(line)
     assert env.git("rev-parse", "HEAD") == head
 
 
@@ -1117,11 +1182,11 @@ def test_sync_leaves_wave_worktree_untouched(env):
     # AC10
     _on_main(env)
     made = subprocess.run(
-        [WORKTREE_SH, env.repo, "wave-14-y"],
+        [*_script_argv(WORKTREE_SH), env.repo, "wave-14-y"],
         env=env.env,
         check=False,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert made.returncode == 0, made.stderr
     tree = made.stdout.strip().splitlines()[-1]
@@ -1150,7 +1215,9 @@ def test_session_start_syncs_active_repos_and_reports(env):
     teammate = _teammate_push(env)
     result = _sync_hook(env)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip(), f"the sync hook printed nothing; stderr: {result.stderr}"
+    assert result.stdout.strip(), (
+        f"the sync hook printed nothing; stderr: {result.stderr}"
+    )
     context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
     assert context.startswith(SYNC_HEADER), repr(context)
     assert env.git("rev-parse", "HEAD") == teammate
@@ -1350,6 +1417,154 @@ def test_watch_hook_reports_non_utf8_entry(env):
     assert changed.stdout.strip(), f"the watch hook printed nothing: {changed.stderr}"
     context = json.loads(changed.stdout)["hookSpecificOutput"]["additionalContext"]
     assert f"added: {REPO}/broken" in context.splitlines(), context
+
+
+# --------------------------------------------------------------------------- Windows
+
+
+def _native_temp_dir():
+    """A fresh temp folder as a native path with its real spelling (no 8.3 short names)."""
+    return os.path.realpath(tempfile.mkdtemp(prefix="win-test-"))
+
+
+def test_keep_dir_allows_return_to_start_folder_in_git_bash_spelling():
+    # AC1
+    if os.name != "nt":
+        print(
+            "skip test_keep_dir_allows_return_to_start_folder_in_git_bash_spelling: Windows only"
+        )
+        return
+    start = _native_temp_dir()
+    try:
+        lower_drive = start[0].lower() + start[1:]
+        result = _keep_dir(
+            f"cd {_msys_path(start)} && ls", cwd=lower_drive, project=start
+        )
+        assert result.returncode == 0, result.stderr
+    finally:
+        shutil.rmtree(start, ignore_errors=True)
+
+
+def test_keep_dir_resolves_git_bash_spelling_of_repo_and_worktree():
+    # AC2
+    if os.name != "nt":
+        print(
+            "skip test_keep_dir_resolves_git_bash_spelling_of_repo_and_worktree: Windows only"
+        )
+        return
+    start = _native_temp_dir()
+    try:
+        repo = os.path.join(start, "Repo")
+        worktree = os.path.join(repo, ".claude", "worktrees", "wave-1-x")
+        os.makedirs(worktree)
+        cwd = start[0].lower() + start[1:]
+        blocked = _keep_dir(f"cd {_msys_path(repo)}", cwd=cwd, project=start)
+        assert blocked.returncode == 2, blocked.stderr
+        said = blocked.stderr.replace("\\", "/").lower()
+        assert repo.replace("\\", "/").lower() in said, blocked.stderr
+        assert "/c/" not in said and _msys_path(repo).lower() not in said, (
+            blocked.stderr
+        )
+        allowed = _keep_dir(f"cd {_msys_path(worktree)}", cwd=cwd, project=start)
+        assert allowed.returncode == 0, allowed.stderr
+    finally:
+        shutil.rmtree(start, ignore_errors=True)
+
+
+@with_env
+def test_merge_hold_sees_repo_in_git_bash_spelling(env):
+    # AC3
+    if os.name != "nt":
+        print("skip test_merge_hold_sees_repo_in_git_bash_spelling: Windows only")
+        return
+    filed = env.board_cli(
+        "file", "hold", "wave-12-after-11", "--repo", REPO,
+        f"waiting={REPO} / wave-12", f"on={REPO} / wave-11",
+        "condition=wave 11 merged", "blocks=merge", "status=open",
+        "expires=2099-01-01",
+    )  # fmt: skip
+    assert filed.returncode == 0, filed.stderr
+    # The control writes the native path with forward slashes: unquoted backslashes are escapes
+    # in bash, so a command an agent runs never spells a Windows path with them.
+    native_repo = os.path.realpath(env.repo).replace("\\", "/")
+    native = env.guard(f"git -C {native_repo} push origin HEAD:main", cwd=env.tmp)
+    assert native.returncode == 2, ("native path not blocked", native.stderr)
+    assert "wave-12-after-11.md" in native.stderr, native.stderr
+    msys = _msys_path(os.path.realpath(env.repo))
+    result = env.guard(f"git -C {msys} push origin HEAD:main", cwd=env.tmp)
+    assert result.returncode == 2, (msys, result.returncode, result.stderr)
+    assert "wave-12-after-11.md" in result.stderr, result.stderr
+
+
+def test_to_native_path_converts_git_bash_drive_paths():
+    # AC4
+    to_native = _shell_command().to_native_path
+    inputs = ["/c/Users/x", "/D/data", "/c", "/tmp/x", "/usr/bin", "C:\\x", "rel/x"]
+    if os.name == "nt":
+        expected = [
+            "C:/Users/x",
+            "D:/data",
+            "C:/",
+            "/tmp/x",
+            "/usr/bin",
+            "C:\\x",
+            "rel/x",
+        ]
+    else:
+        expected = list(inputs)
+    got = [to_native(path) for path in inputs]
+    assert got == expected, list(zip(inputs, got, expected))
+
+
+def test_scripts_run_as_is_from_bash():
+    # AC5
+    bash = shutil.which("bash")
+    assert bash, "no bash on PATH"
+    for script in (SYNC_MAIN, BOARD):
+        result = subprocess.run(
+            [bash, "-c", '"$0" --help', script],
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+        )
+        name = os.path.basename(script)
+        assert result.returncode == 0, (name, result.returncode, result.stderr)
+        assert "usage" in result.stdout.lower(), (name, result.stdout)
+
+
+def _remove_shell_tmp_file(name):
+    try:
+        path = os.path.join(_shell_tmp_dir(), name)
+    except AttributeError:
+        subprocess.run(
+            [shutil.which("bash"), "-c", 'rm -f "/tmp/$0"', name], check=False
+        )
+        return
+    if os.path.exists(path):
+        os.unlink(path)
+
+
+@with_env
+def test_statusline_shows_phase_written_by_bash(env):
+    # AC6
+    name = f"claude-wave-phase-{env.session}"
+    try:
+        written = subprocess.run(
+            [
+                shutil.which("bash"),
+                "-c",
+                'echo "wave-10-x — Implement" > "/tmp/$0"',
+                name,
+            ],
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+        )
+        assert written.returncode == 0, written.stderr
+        shown = _statusline(env, {"session_id": env.session})
+        assert "wave-10-x — Implement" in shown, repr(shown)
+    finally:
+        _remove_shell_tmp_file(name)
 
 
 def main():
