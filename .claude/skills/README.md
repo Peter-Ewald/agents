@@ -15,5 +15,5 @@ See [`../../docs/02-skills-and-subagents.md`](../../docs/02-skills-and-subagents
 | `sdk-release` | Releases `semantic_tracing` or `semantic_evaluation` |
 | `langfuse-upgrade` | Investigates a new langfuse release against both SDKs |
 
-The nine `semeval-*` skills are not in this folder: their `~/.claude/skills/semeval-<name>` links point at
+The `semeval-*` skills are not in this folder: their `~/.claude/skills/semeval-<name>` links point at
 `~/Projects/Semantic_Evaluation/agent_skills/<name>`.

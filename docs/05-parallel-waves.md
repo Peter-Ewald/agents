@@ -310,7 +310,7 @@ no repo versions. The coordinator checks the first two rows at setup.
 
 | Setting | Holds | Without it |
 |---|---|---|
-| `permissions.allow` | `Bash(~/Projects/agents/.claude/scripts/board.py:*)` and the same for `sync_main.py` and `new-wave-worktree.sh`, each twice: with `~` and with the absolute path, since a rule matches the command's text and agents call the scripts either way | Every board write, worktree and sync goes to the classifier |
+| `permissions.allow` | `Bash(~/Projects/agents/.claude/scripts/board.py:*)` and the same for `sync_main.py` and `new-wave-worktree.sh`, each with `~` and with every absolute spelling of the path (on Windows both `/c/Users/...` and `C:/Users/...`), since a rule matches the command's text and agents call the scripts either way | Every board write, worktree and sync goes to the classifier |
 | `autoMode.allow` | An entry saying that `board.py` writes the user's coordination board under `~/.claude/coordination/`, and that a plan filed as `ready` or `running` records a plan the user approved in plan mode | The classifier refuses to file an approved plan as self-approval |
 | `autoMode.environment` | That sessions start in `~/Projects`, a folder (not a repository) of the user's repositories with their roles; that `~/.claude/plans/` holds approved plans; that `.env.template` and `.env.example` list only variable names | The classifier takes the working directory for one repository, and refuses reads of the templates the repos' instructions point to |
 

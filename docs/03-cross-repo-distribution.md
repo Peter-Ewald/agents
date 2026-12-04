@@ -8,7 +8,7 @@ copied into any of them, what each repo still sets up for itself, and the gotcha
 | Kind | Distributed via | Why this works |
 |---|---|---|
 | Subagents | `~/.claude/agents` symlinked once to [`../.claude/agents/`](../.claude/agents/README.md) | Documented, user-level location. It applies to every repo automatically. |
-| Skills | Each skill folder in [`../.claude/skills/`](../.claude/skills/README.md) symlinked individually into `~/.claude/skills/`. The nine `semeval-*` links point at `~/Projects/Semantic_Evaluation/agent_skills/<name>`, the source of truth published with the SDK, not at this repo | Documented: a `<skill-name>` entry in the personal skills location may be a symlink to a directory elsewhere. `~/.claude/skills/` itself stays a real directory, see Gotcha 3. |
+| Skills | Each skill folder in [`../.claude/skills/`](../.claude/skills/README.md) symlinked individually into `~/.claude/skills/`. The `semeval-*` links point at `~/Projects/Semantic_Evaluation/agent_skills/<name>`, the source of truth published with the SDK, not at this repo | Documented: a `<skill-name>` entry in the personal skills location may be a symlink to a directory elsewhere. `~/.claude/skills/` itself stays a real directory, see Gotcha 3. |
 | Hooks | Registered once in `~/.claude/settings.json` (global) | Global settings already apply everywhere, so there is nothing to symlink. |
 | Shared conventions (`CLAUDE.md`, `instructions.md`) | `~/.claude/rules/agents-harness.md`, which holds the single line `@~/Projects/agents/CLAUDE.md` | Claude Code loads every file in `~/.claude/rules/` in every project and resolves its `@`-imports at session start, so each session behaves as if the shared file were pasted in. |
 
@@ -57,6 +57,24 @@ makes it rebase on `main` and push `main` directly. This repo carries it in
 [`../.claude/rules/integration.md`](../.claude/rules/integration.md). A team repo keeps its own
 `.claude/rules/integration.md` untracked and lists it in `.git/info/exclude`. `new-wave-worktree.sh` copies
 it into every worktree, and nothing is committed.
+
+## On Windows
+
+The same mechanism runs on a Windows machine whose agent shell is Git Bash. Five things differ in the
+setup, none of them in this repo's files:
+
+| What | On Windows |
+|---|---|
+| Skill links | Directory junctions (`mklink /J`), not `ln -s`, see Gotcha 3 |
+| Hook registration | Each hook in `~/.claude/settings.json` runs as `python C:/Users/<user>/Projects/agents/.claude/hooks/<hook>.py`: Windows cannot start a file by its shebang |
+| `python3` | A two-line shim in `~/bin/python3` (first on Git Bash's `PATH`) that `exec`s the real Python. The scripts a wave runs as they are (`board.py`, `sync_main.py`) start through `#!/usr/bin/env python3`, which finds it |
+| Text encoding | `"PYTHONUTF8": "1"` in the `env` block of `~/.claude/settings.json`. Without it Python reads and writes text as cp1252, so the instructions a hook reinjects come back garbled and the statusline fails on a `⚠` |
+| Allow rules for the scripts | Each script in three spellings: `~/Projects/...`, `/c/Users/<user>/Projects/...` and `C:/Users/<user>/Projects/...`, since a rule matches the command's text (see [`05-parallel-waves.md`](05-parallel-waves.md), "The global settings waves need") |
+
+The hooks read the Git Bash spelling of a path: `shell_command.to_native_path` turns `/c/x` into `C:/x`
+before a `cd` or `git -C` target is resolved, and `shell_command.shell_tmp_dir` names the folder Git Bash
+calls `/tmp` (`%TEMP%`), where the wave skill writes the phase file. `render_deck.py`, which the
+`deck-visual-check` agent runs, exports through PowerPoint with AppleScript and works on macOS only.
 
 ## Gotcha 1: a monorepo subdirectory is not a separate repo
 

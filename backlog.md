@@ -62,7 +62,7 @@ folder, and the message to send. The location is the probable cause; confirm it 
 on `~/Projects` and in one opened inside another repo.
 
 Nothing in this repo says where a new skill belongs. [`docs/03-cross-repo-distribution.md`](docs/03-cross-repo-distribution.md)
-describes how the harness's own skills and the nine `semeval-*` skills reach a session, but not how to
+describes how the harness's own skills and the `semeval-*` skills reach a session, but not how to
 choose between the homes, and not how each kind stays current.
 
 What the wave delivers:
@@ -103,3 +103,30 @@ Wanted before the next onboarding from a fresh session, at the latest the closin
 Done when a fresh session on `~/Projects` invokes `onboard-newcomer` on "onboard <name>", and
 `docs/03-cross-repo-distribution.md` answers "where does this skill go" and "how does it stay current" for
 each kind.
+
+## Planned
+
+### Waves in a repo whose work lands on a branch other than `main`
+
+`Drainage-2.0` is an active repo whose work does not land on `main`. Work happens on the branch `Peter`
+and reaches `main` only through a pull request that the user approves, because a merge to `main`
+deploys the agent service and Layer 1 to Azure; `main` refuses direct pushes (TF402455), and a colleague
+shares it. Its waves already use the coordination board, but they land on `Peter` by hand: the plan entry
+says `integration: pr`, and a later wave's hold reads "merged into `Peter`".
+
+Everything in the harness assumes `main` is where a wave lands:
+
+- `new-wave-worktree.sh` starts a new wave branch from `origin/main`.
+- `sync_main.py` fast-forwards `main` only, so the session start hook and the statusline report the
+  `Drainage-2.0` checkout as "not synced, checkout is on Peter" in every session.
+- `coordination-guard.py` takes the integration lock and merge holds into account only for a push to
+  `main` or `master` and for completing a pull request, not for a push to `Peter`.
+- The `wave` skill's Integrate phase rebases on `origin/main` and completes the pull request itself.
+
+The likely shape: a per-clone line such as `Integration branch: Peter` in the repo's untracked
+`.claude/rules/integration.md`, next to the existing `Integration: push` line, read by the three scripts
+and the wave skill. The pull request from `Peter` to `main` stays the user's, outside every wave. Decide
+when planning whether the main checkout follows `origin/Peter` the way it follows `origin/main` today.
+
+Done when a `Drainage-2.0` wave starts from `origin/Peter`, lands on `Peter` under the lock and the holds,
+and the session start reports the checkout as synced.

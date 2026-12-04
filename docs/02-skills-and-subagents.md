@@ -53,7 +53,8 @@ into the pull request description. See [`05-parallel-waves.md`](05-parallel-wave
 holds, parking and the coordinator.
 
 At each phase transition the skill overwrites `/tmp/claude-wave-phase-${CLAUDE_SESSION_ID}`, which the
-statusline script reads to show the current phase. That path, not the session's own scratchpad directory,
+statusline script reads to show the current phase. `/tmp` is the shell's: on Windows Git Bash maps it to
+`%TEMP%`, and the statusline looks there. That path, not the session's own scratchpad directory,
 is deliberate: the statusline runs as a separate process that only receives a session ID on its own stdin,
 so the hand-off point has to be derivable from the session ID alone.
 
@@ -274,10 +275,11 @@ handoff to `sdk-release` is intentional, since `sdk-release` already expects the
 just wrote.
 
 
-## `semeval-*` (nine skills)
+## `semeval-*` skills
 
 `semeval-setup-evaluation`, `semeval-setup-tracing`, `semeval-maintain`, `semeval-datasets`,
-`semeval-metrics`, `semeval-experiment`, `semeval-review-loop`, `semeval-model-pricing`, `semeval-guide`.
+`semeval-metrics`, `semeval-experiment`, `semeval-review-loop`, `semeval-model-pricing`, `semeval-upgrade`,
+`semeval-guide`.
 
 These are not stored in this repo. Each `~/.claude/skills/semeval-<name>` link points at
 `~/Projects/Semantic_Evaluation/agent_skills/<name>`, the source of truth published with the SDK, so they
