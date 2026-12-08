@@ -32,12 +32,7 @@ A bare question without that scaffolding is rarely useful in either direction.
 Applies to every chat message, the wave report's `For the user:` field, and everything the coordinator
 relays. Commit messages and the PR description keep their own detailed formats.
 
-**Attention first, in plain words.** What needs a decision or should change my picture of the work comes
-first, with enough context to act on it without opening a file: what happened, why it matters for the
-wave's goal, the relevant part of the backlog (only that part), and the options with a recommendation
-(the table from *Clarifying Questions* when there are more than two). These always count as attention
-items and get that context:
-
+**Attention first, in plain words.** Under a heading 'Needs your attention', state clearly what needs a decision or could change my picture of the work that needs to be done next, with enough context to act on it without opening a file: what happened, why it matters for the wave's goal, the relevant part of the backlog (only that part), and the options with a recommendation (the table from *Clarifying Questions* when there are more than two). I need to understand from reading that attention section clearly what I should just be aware of, what I might consider for follow up or resuming waves and why. These always count as attention items and get that context:
 - a failed run or a missed gate, and a failure that is not this wave's
 - an inconsistency between plan, code, docs, backlog or another wave
 - a deviation from the approved plan, a new dependency, a breaking change
