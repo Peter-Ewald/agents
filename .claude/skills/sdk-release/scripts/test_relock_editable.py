@@ -15,6 +15,15 @@ import tomllib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "relock-editable.sh")
+# shell_command lives in the harness's .claude/scripts; realpath, since the skill folder is often
+# reached through a link in ~/.claude/skills.
+HARNESS_SCRIPTS = os.path.join(
+    os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "scripts"
+)
+sys.path.insert(0, HARNESS_SCRIPTS)
+from shell_command import git_bash
+
+BASH = git_bash()
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "t",
     "GIT_AUTHOR_EMAIL": "t@example.com",
@@ -26,7 +35,7 @@ ENV = dict(os.environ, UV_OFFLINE="1", **GIT_ENV)
 
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as handle:
+    with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
 
 
@@ -37,7 +46,7 @@ def read_bytes(path):
 
 def run(args, cwd):
     return subprocess.run(
-        args, check=False, cwd=cwd, env=ENV, capture_output=True, text=True
+        args, check=False, cwd=cwd, env=ENV, capture_output=True, encoding="utf-8"
     )
 
 
@@ -120,7 +129,7 @@ def locked_version(lock_path, dist):
 
 def bump(repo, package, old, new):
     path = os.path.join(repo, "sdk", package, "pyproject.toml")
-    with open(path) as handle:
+    with open(path, encoding="utf-8") as handle:
         text = handle.read()
     assert f'version = "{old}"' in text
     write(path, text.replace(f'version = "{old}"', f'version = "{new}"'))
@@ -156,7 +165,7 @@ class Release:
             name: read_bytes(self.lock(name)) for name in ("other", "b_only", "scratch")
         }
         bump(self.repo, "pkg_a", "1.0.0", "1.1.0")
-        self.result = run(["bash", SCRIPT, "pkg_a"], self.repo)
+        self.result = run([BASH, SCRIPT, "pkg_a"], self.repo)
         self.stdout_lines = self.result.stdout.splitlines()
 
     def lock(self, name):
@@ -216,13 +225,13 @@ def test_failed_relock_stops_run_naming_project():
     bump(repo, "pkg_a", "1.0.0", "1.1.0")
     # The new version adds a dependency that cannot be resolved offline, so `uv lock` fails.
     path = os.path.join(repo, "sdk", "pkg_a", "pyproject.toml")
-    with open(path) as handle:
+    with open(path, encoding="utf-8") as handle:
         text = handle.read()
     assert "dependencies = []" in text
     write(
         path, text.replace("dependencies = []", 'dependencies = ["no-such-dist-xyz"]')
     )
-    result = run(["bash", SCRIPT, "pkg_a"], repo)
+    result = run([BASH, SCRIPT, "pkg_a"], repo)
     assert result.returncode != 0, (
         f"exit 0\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}"
     )
@@ -254,7 +263,7 @@ class RangeRun:
         commit_all(self.repo)
         self.before = {name: read_bytes(self.lock(name)) for name in consumers}
         bump(self.repo, "pkg_a", "1.0.0", new)
-        self.result = run(["bash", SCRIPT, "pkg_a"], self.repo)
+        self.result = run([BASH, SCRIPT, "pkg_a"], self.repo)
 
     def lock(self, name):
         return os.path.join(self.repo, name, "uv.lock")

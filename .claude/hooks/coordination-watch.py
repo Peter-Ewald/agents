@@ -32,6 +32,9 @@ def snapshot(folder):
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         event = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):
@@ -43,7 +46,7 @@ def main():
         shell_tmp_dir(), f"claude-coordination-watch-{session}.json"
     )
     try:
-        with open(state_path) as handle:
+        with open(state_path, encoding="utf-8") as handle:
             state = json.load(handle)
     except (OSError, ValueError):
         state = {}
@@ -61,7 +64,7 @@ def main():
     if previous == current:
         sys.exit(0)
     snaps[repo] = current
-    with open(state_path, "w") as handle:
+    with open(state_path, "w", encoding="utf-8") as handle:
         json.dump(state, handle)
     if previous is None:
         sys.exit(0)

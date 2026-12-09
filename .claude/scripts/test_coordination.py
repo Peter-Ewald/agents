@@ -1943,7 +1943,7 @@ class _EnvVars:
 
 
 def test_git_bash_found_without_git_usr_bin_on_path():
-    # AC1 (wave 15)
+    # AC1 (wave 16)
     if os.name != "nt":
         print("skip test_git_bash_found_without_git_usr_bin_on_path: Windows only")
         return
@@ -1974,7 +1974,7 @@ def test_git_bash_found_without_git_usr_bin_on_path():
 
 
 def test_git_bash_honours_claude_code_git_bash_path():
-    # AC2 (wave 15)
+    # AC2 (wave 16)
     if os.name != "nt":
         print("skip test_git_bash_honours_claude_code_git_bash_path: Windows only")
         return
@@ -2001,7 +2001,7 @@ def test_git_bash_honours_claude_code_git_bash_path():
 
 @with_env
 def test_statusline_shows_utf8_phase_without_utf8_mode(env):
-    # AC3 (wave 15)
+    # AC3 (wave 16)
     env.board_cli("file", "plan", "p1", "--repo", REPO, "status=blocked")
     phase_file = os.path.join(_shell_tmp_dir(), f"claude-wave-phase-{env.session}")
     with open(phase_file, "w", encoding="utf-8") as handle:
@@ -2026,7 +2026,7 @@ def test_statusline_shows_utf8_phase_without_utf8_mode(env):
 
 @with_env
 def test_board_show_prints_utf8_body_without_utf8_mode(env):
-    # AC4 (wave 15)
+    # AC4 (wave 16)
     body = os.path.join(env.tmp, "body.txt")
     with open(body, "w", encoding="utf-8") as handle:
         handle.write("Plan — with ⚠ in Łódź\n")
@@ -2046,7 +2046,7 @@ def test_board_show_prints_utf8_body_without_utf8_mode(env):
 
 
 def test_reinject_instructions_keeps_utf8_without_utf8_mode():
-    # AC5 (wave 15)
+    # AC5 (wave 16)
     result = subprocess.run(
         _script_argv(os.path.join(HOOKS, "reinject-instructions.py")),
         input=json.dumps({"hook_event_name": "SessionStart"}),

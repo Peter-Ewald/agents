@@ -63,6 +63,9 @@ def deps_for(file_path: str, content: str) -> set:
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         event = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):
@@ -82,7 +85,7 @@ def main():
         sys.exit(0)
 
     try:
-        old_content = Path(file_path).read_text()
+        old_content = Path(file_path).read_text(encoding="utf-8")
     except (FileNotFoundError, OSError):
         old_content = ""
 

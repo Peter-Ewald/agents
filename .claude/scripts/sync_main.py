@@ -21,6 +21,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 NOT_A_REPO = "not a git repository"
@@ -73,7 +74,7 @@ def _git(cwd: str, *args: str, timeout: float | None = None, no_prompt: bool = F
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        encoding="utf-8",
         **_OWN_PROCESS_GROUP,
     )
     try:
@@ -214,6 +215,8 @@ def active_repo_paths() -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(
         description="Fast-forward each repo's main checkout to origin/main, one line per path."
     )

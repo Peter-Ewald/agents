@@ -15,11 +15,6 @@ only asks for.
 | How cross-repo distribution works, and its gotchas | [`docs/03-cross-repo-distribution.md`](docs/03-cross-repo-distribution.md) |
 | How parallel waves, the board and the coordinator fit together | [`docs/05-parallel-waves.md`](docs/05-parallel-waves.md) |
 
-## Next Up
-
-The self test (`.claude/scripts/test_coordination.py`) passes on macOS and is still to run on the Windows
-machine.
-
 ## Planned
 
 ### Waves in a repo whose work lands on a branch other than `main`

@@ -72,7 +72,7 @@ def rest_completes_pr(args, directory):
     if body.startswith("@"):
         try:
             path = os.path.join(directory, os.path.expanduser(to_native_path(body[1:])))
-            with open(path) as handle:
+            with open(path, encoding="utf-8") as handle:
                 body = handle.read()
         except OSError:
             return True
@@ -165,6 +165,9 @@ def check(kind, dataset, directory):
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         event = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):

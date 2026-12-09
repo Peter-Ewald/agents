@@ -3,13 +3,15 @@
 Splits a command into its simple commands with the directory each one runs in, resolves the
 directory and subcommand of a `git` invocation, and works out the directory a shell is left in
 after a command. On Windows the shell is Git Bash, which spells `C:/x` as `/c/x`;
-`to_native_path` converts such a path and `shell_tmp_dir` names the folder the shell calls
-`/tmp`. Standard library only.
+`to_native_path` converts such a path, `shell_tmp_dir` names the folder the shell calls
+`/tmp`, and `git_bash` names Git's own bash for a process that starts one. Standard library only.
 """
 
 import os
 import re
 import shlex
+import shutil
+import subprocess
 import tempfile
 
 _GIT_BASH_DRIVE = re.compile(r"^/([A-Za-z])(?:/(.*))?$", re.DOTALL)
@@ -35,6 +37,48 @@ def to_native_path(path):
 def shell_tmp_dir():
     """The folder the agent's shell calls `/tmp`."""
     return tempfile.gettempdir() if os.name == "nt" else "/tmp"
+
+
+def git_bash():
+    r"""The bash a process starts to run a shell script: on Windows, Git's own.
+
+    On Windows a bare `bash`, or `bash` looked up on a PATH without Git's `usr\bin` (as in
+    PowerShell), finds the WSL launcher, which cannot read Windows paths and has its own `/tmp`.
+    So the path comes from `CLAUDE_CODE_GIT_BASH_PATH` when set, otherwise from the Git install
+    that `git --exec-path` lies in: its `bin\bash.exe`, the launcher that puts Git's tools on
+    PATH. Raises RuntimeError when the configured file is missing or no Git bash is found.
+    Elsewhere `bash` from PATH.
+    """
+    if os.name != "nt":
+        return shutil.which("bash") or "bash"
+    configured = os.environ.get("CLAUDE_CODE_GIT_BASH_PATH")
+    if configured:
+        if os.path.isfile(configured):
+            return configured
+        raise RuntimeError(
+            f"CLAUDE_CODE_GIT_BASH_PATH names {configured}, which does not exist"
+        )
+    try:
+        exec_path = subprocess.run(
+            ["git", "--exec-path"], capture_output=True, encoding="utf-8", check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise RuntimeError(
+            f"git --exec-path failed ({error}): install Git for Windows or set "
+            "CLAUDE_CODE_GIT_BASH_PATH to its bin\\bash.exe"
+        ) from error
+    folder = os.path.abspath(exec_path)
+    while True:
+        candidate = os.path.join(folder, "bin", "bash.exe")
+        if os.path.isfile(candidate):
+            return candidate
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            raise RuntimeError(
+                f"no bin\\bash.exe above git's exec path {exec_path}: set "
+                "CLAUDE_CODE_GIT_BASH_PATH to Git's bin\\bash.exe"
+            )
+        folder = parent
 
 
 def _tokens_of(part):

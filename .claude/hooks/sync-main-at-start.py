@@ -23,6 +23,9 @@ HEADER = "Main checkouts synced at session start:"
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):

@@ -99,13 +99,19 @@ setup, none of them in this repo's files:
 | Skill links | Directory junctions (`mklink /J`), not `ln -s`, see Gotcha 3 |
 | Hook registration | Each hook in `~/.claude/settings.json` runs as `python C:/Users/<user>/Projects/agents/.claude/hooks/<hook>.py`: Windows cannot start a file by its shebang |
 | `python3` | A two-line shim in `~/bin/python3` (first on Git Bash's `PATH`) that `exec`s the real Python. The scripts a wave runs as they are (`board.py`, `sync_main.py`) start through `#!/usr/bin/env python3`, which finds it |
-| Text encoding | `"PYTHONUTF8": "1"` in the `env` block of `~/.claude/settings.json`. Without it Python reads and writes text as cp1252, so the instructions a hook reinjects come back garbled and the statusline fails on a `⚠` |
+| Text encoding | `"PYTHONUTF8": "1"` in the `env` block of `~/.claude/settings.json`, for the other Python tools agents run: without it Windows Python reads and writes text as cp1252. This repo's hooks and scripts do not rely on it; they name UTF-8 for every file and set their own input and output to UTF-8 |
 | Allow rules for the scripts | Each script in three spellings: `~/Projects/...`, `/c/Users/<user>/Projects/...` and `C:/Users/<user>/Projects/...`, since a rule matches the command's text (see [`05-parallel-waves.md`](05-parallel-waves.md), "The global settings waves need") |
 
 The hooks read the Git Bash spelling of a path: `shell_command.to_native_path` turns `/c/x` into `C:/x`
 before a `cd` or `git -C` target is resolved, and `shell_command.shell_tmp_dir` names the folder Git Bash
 calls `/tmp` (`%TEMP%`), where the wave skill writes the phase file. `render_deck.py`, which the
 `deck-visual-check` agent runs, exports through PowerPoint with AppleScript and works on macOS only.
+
+The self tests (`test_coordination.py`, sdk-release's `test_relock_editable.py`) run from any shell, Git
+Bash, PowerShell or Windows Terminal: they start a shell script through `shell_command.git_bash`, which
+takes `CLAUDE_CODE_GIT_BASH_PATH` when set and otherwise the `bin\bash.exe` of the Git install that `git`
+comes from. A plain `bash` lookup is never used, because outside Git Bash it finds the WSL launcher in
+`WindowsApps`, which cannot read Windows paths.
 
 ## Gotcha 1: a monorepo subdirectory is not a separate repo
 

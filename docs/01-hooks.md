@@ -226,7 +226,9 @@ checkout's untracked `.claude/rules/*.md` (a personal `integration.md`, whether 
 `docs/history/index.md merge=union` is in the repo's `info/attributes`. It prints the worktree path as its
 last line. `python3 .claude/scripts/test_coordination.py` smoke-tests the board, the three hooks and the
 script in temp dirs, along with `require-changelog-before-commit.py`, `keep-working-directory.py`,
-`sync_main.py`, `sync-main-at-start.py` and the statusline.
+`sync_main.py`, `sync-main-at-start.py` and the statusline. On Windows it runs as
+`python .claude/scripts/test_coordination.py` from the repo root in any shell (see
+[`03-cross-repo-distribution.md`](03-cross-repo-distribution.md), "On Windows").
 
 ```sh
 echo '{"tool_name": "Bash", "tool_input": {"command": "git push origin main"}, "cwd": "/path/to/repo"}' \

@@ -28,13 +28,20 @@ WATCHED_PATHS = {str(CLAUDE_MD.resolve()), str(INSTRUCTIONS_MD.resolve())}
 def resolved_content() -> str:
     claude_md_lines = [
         line
-        for line in CLAUDE_MD.read_text().splitlines()
+        for line in CLAUDE_MD.read_text(encoding="utf-8").splitlines()
         if not line.strip().startswith("@")
     ]
-    return "\n".join(claude_md_lines).strip() + "\n\n" + INSTRUCTIONS_MD.read_text()
+    return (
+        "\n".join(claude_md_lines).strip()
+        + "\n\n"
+        + INSTRUCTIONS_MD.read_text(encoding="utf-8")
+    )
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         event = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):

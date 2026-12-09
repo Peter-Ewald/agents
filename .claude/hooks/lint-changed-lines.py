@@ -22,18 +22,18 @@ def changed_line_ranges(file_path: str, cwd: str):
     try:
         status = subprocess.run(
             ["git", "-C", cwd, "status", "--porcelain", "--", file_path],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, encoding="utf-8", timeout=10,
         )
         if status.returncode != 0:
             return None
         if status.stdout.strip().startswith("??"):
             # Untracked file: every line is "changed" (no baseline to compare against).
-            with open(file_path) as f:
+            with open(file_path, encoding="utf-8") as f:
                 return set(range(1, sum(1 for _ in f) + 1))
 
         diff = subprocess.run(
             ["git", "-C", cwd, "diff", "-U0", "--", file_path],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, encoding="utf-8", timeout=10,
         )
         if diff.returncode != 0:
             return None
@@ -60,7 +60,7 @@ def ruff_violations(file_path: str):
     try:
         result = subprocess.run(
             [UVX, "ruff", "check", "--output-format=json", file_path],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, encoding="utf-8", timeout=30,
         )
         if not result.stdout.strip():
             return []
@@ -70,6 +70,9 @@ def ruff_violations(file_path: str):
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         event = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):

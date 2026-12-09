@@ -34,7 +34,7 @@ def ruff_violation_count(file_path: str):
         result = subprocess.run(
             [UVX, "ruff", "check", "--output-format=json", file_path],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             timeout=30,
         )
         if not result.stdout.strip():
@@ -56,6 +56,9 @@ def lines_changed(before: str, after: str) -> int:
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         event = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):
@@ -74,12 +77,12 @@ def main():
             [UVX, "ruff", "check", "--fix", file_path], capture_output=True, timeout=30
         )
         after_fix_count = ruff_violation_count(file_path)
-        after_fix = Path(file_path).read_text()
+        after_fix = Path(file_path).read_text(encoding="utf-8")
 
         subprocess.run(
             [UVX, "ruff", "format", file_path], capture_output=True, timeout=30
         )
-        after_format = Path(file_path).read_text()
+        after_format = Path(file_path).read_text(encoding="utf-8")
         formatted_lines = lines_changed(after_fix, after_format)
     except Exception:
         sys.exit(0)  # uvx/ruff unavailable, file vanished, etc. — fail open

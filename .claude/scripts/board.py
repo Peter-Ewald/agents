@@ -63,7 +63,7 @@ def _git(path: str, *args: str) -> str | None:
             ["git", "-C", path, *args],
             check=False,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             timeout=10,
         )
     except (OSError, subprocess.SubprocessError):
@@ -232,7 +232,7 @@ def _write_atomic(path: str, text: str) -> None:
     os.makedirs(folder, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=folder, prefix=".", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w") as handle:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(text)
         os.replace(tmp, path)
     except BaseException:
@@ -449,7 +449,7 @@ def _parse_pairs(pairs: list[str]) -> dict:
 
 
 def _read_file(path: str) -> str:
-    with open(path) as handle:
+    with open(path, encoding="utf-8") as handle:
         return handle.read()
 
 
@@ -536,7 +536,7 @@ def cmd_set(args) -> int:
 
 def cmd_show(args) -> int:
     repo, name = _split_ref(args.ref)
-    with open(read_entry(repo, name).path) as handle:
+    with open(read_entry(repo, name).path, encoding="utf-8") as handle:
         sys.stdout.write(handle.read())
     return 0
 
@@ -574,7 +574,7 @@ def cmd_lock(args) -> int:
     os.makedirs(os.path.dirname(target), exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w") as handle:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(render(fields, "\n"))
         try:
             os.link(tmp, target)  # atomic, fails if the lock already exists
@@ -657,7 +657,7 @@ def _watch_scan(state: dict | None) -> tuple[dict, list[str]]:
 def cmd_watch_for_work(args) -> int:
     path = os.path.join(board_root(), WATCH_STATE)
     try:
-        with open(path) as handle:
+        with open(path, encoding="utf-8") as handle:
             state = json.load(handle)
     except FileNotFoundError:
         state = None
@@ -814,6 +814,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = build_parser()
     args, rest = parser.parse_known_args(argv)
     # Python 3.9 argparse leaves key=value tokens after an option unparsed.

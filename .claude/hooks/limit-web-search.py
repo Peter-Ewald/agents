@@ -23,6 +23,9 @@ def counter_path(event: dict) -> Path:
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     try:
         event = json.load(sys.stdin)
@@ -32,18 +35,18 @@ def main():
     path = counter_path(event)
 
     if mode == "reset":
-        path.write_text("0")
+        path.write_text("0", encoding="utf-8")
         sys.exit(0)
 
     if event.get("tool_name") != "WebSearch":
         sys.exit(0)
 
     try:
-        count = int(path.read_text().strip())
+        count = int(path.read_text(encoding="utf-8").strip())
     except (FileNotFoundError, ValueError):
         count = 0
     count += 1
-    path.write_text(str(count))
+    path.write_text(str(count), encoding="utf-8")
 
     if count > LIMIT:
         print(

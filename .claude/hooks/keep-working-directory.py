@@ -75,6 +75,9 @@ def blocked_reason(event):
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         reason = blocked_reason(json.load(sys.stdin))
     except Exception as exc:  # noqa: BLE001 - a hook error must never block the command
