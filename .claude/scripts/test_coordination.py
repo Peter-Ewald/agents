@@ -22,25 +22,19 @@ BOARD = os.path.join(HERE, "board.py")
 WORKTREE_SH = os.path.join(HERE, "new-wave-worktree.sh")
 REPO = "Repo_X"
 
-# On Windows the hooks and the statusline run with PYTHONUTF8=1 from ~/.claude/settings.json; without it
-# Python reads and writes text as cp1252. Every script this suite starts inherits the same setting, and
-# every subprocess output is read as UTF-8.
-if os.name == "nt":
-    os.environ["PYTHONUTF8"] = "1"
-
 
 def _script_argv(path):
-    r"""The argv that starts a hook or script by path.
+    """The argv that starts a hook or script by path.
 
     Windows cannot start a file by its shebang, so there the interpreter is named: this Python for
-    a .py file, Git's bash (found on PATH, never a bare "bash", which CreateProcess resolves to
-    WSL's System32\bash.exe first) for a .sh file. Elsewhere the file itself, so the shebang
-    stays tested.
+    a .py file, Git's own bash (found by `shell_command.git_bash`, never the WSL launcher that a
+    bare "bash" or a PATH lookup can find first) for a .sh file. Elsewhere the file itself, so the
+    shebang stays tested.
     """
     if os.name != "nt":
         return [path]
     if path.endswith(".sh"):
-        return [shutil.which("bash"), path]
+        return [_shell_command().git_bash(), path]
     return [sys.executable, path]
 
 
@@ -98,7 +92,9 @@ class Env:
         self.session = "test-" + uuid.uuid4().hex
         self.git("init", "--bare", "-b", "main", self.remote, cwd=self.tmp)
         self.git("init", "-b", "main", self.repo, cwd=self.tmp)
-        with open(os.path.join(self.repo, "README.md"), "w") as handle:
+        with open(
+            os.path.join(self.repo, "README.md"), "w", encoding="utf-8"
+        ) as handle:
             handle.write("hello\n")
         self.git("add", "README.md")
         self.git("commit", "-m", "init")
@@ -207,7 +203,7 @@ def test_merge_hold_blocks_main_push(env):
         '--body "{\\"status\\":\\"completed\\",\\"lastMergeSourceCommit\\":'
         '{\\"commitId\\":\\"$HEAD_SHA\\"},\\"completionOptions\\":{\\"mergeStrategy\\":\\"rebase\\"}}"'
     )
-    with open(os.path.join(env.repo, "title.json"), "w") as handle:
+    with open(os.path.join(env.repo, "title.json"), "w", encoding="utf-8") as handle:
         handle.write('{"title": "x"}')
     for command in (
         "git push origin main",
@@ -291,14 +287,14 @@ def test_inject(env):
 @with_env
 def test_set_preserves_body_and_order(env):
     body = os.path.join(env.tmp, "body.txt")
-    with open(body, "w") as handle:
+    with open(body, "w", encoding="utf-8") as handle:
         handle.write("Some notes.\n")
     env.board_cli(
         "file", "plan", "p", "--repo", REPO, "--body-file", body,
         "wave=wave-12", "status=ready", "holds=[a, b]",
     )  # fmt: skip
     extra = os.path.join(env.tmp, "extra.txt")
-    with open(extra, "w") as handle:
+    with open(extra, "w", encoding="utf-8") as handle:
         handle.write("Handover.\n")
     env.board_cli("set", f"{REPO}/p", "status=running", "--append-body-file", extra)
     text = env.board_cli("show", f"{REPO}/p").stdout
@@ -311,9 +307,11 @@ def test_set_preserves_body_and_order(env):
 @with_env
 def test_new_wave_worktree(env):
     secret = os.path.join(env.repo, ".env")
-    with open(secret, "w") as handle:
+    with open(secret, "w", encoding="utf-8") as handle:
         handle.write("TOKEN=not-a-real-secret\n")
-    with open(os.path.join(env.repo, ".worktreeinclude"), "w") as handle:
+    with open(
+        os.path.join(env.repo, ".worktreeinclude"), "w", encoding="utf-8"
+    ) as handle:
         handle.write(".env\n")
     env.git("checkout", "main")
 
@@ -333,13 +331,13 @@ def test_new_wave_worktree(env):
     assert env.git("rev-parse", "HEAD", cwd=path) == env.git("rev-parse", "origin/main")
     assert filecmp.cmp(secret, os.path.join(path, ".env"), shallow=False)
     attrs = os.path.join(env.repo, ".git", "info", "attributes")
-    with open(attrs) as handle:
+    with open(attrs, encoding="utf-8") as handle:
         assert (
             handle.read().splitlines().count("docs/history/index.md merge=union") == 1
         )
     second = run()
     assert second.returncode == 0 and second.stdout.strip().splitlines()[-1] == path
-    with open(attrs) as handle:
+    with open(attrs, encoding="utf-8") as handle:
         assert handle.read().count("merge=union") == 1
 
 
@@ -359,7 +357,7 @@ def test_blocked_plans_listed_and_shown(env):
 
     assert statusline({}) == f"⚠ 2 blocked: {REPO}/p1, {REPO}/p3"
     phase_file = os.path.join(_shell_tmp_dir(), f"claude-wave-phase-{env.session}")
-    with open(phase_file, "w") as handle:
+    with open(phase_file, "w", encoding="utf-8") as handle:
         handle.write("wave-12 — Implement\n")
     try:
         shown = statusline({"session_id": env.session})
@@ -418,11 +416,15 @@ def test_inject_outside_repo_silent_when_nothing_open(env):
 
 
 def _stage_version_bump(env, changelog):
-    with open(os.path.join(env.repo, "pyproject.toml"), "w") as handle:
+    with open(
+        os.path.join(env.repo, "pyproject.toml"), "w", encoding="utf-8"
+    ) as handle:
         handle.write('[project]\nname = "x"\nversion = "1.0.0"\n')
     env.git("add", "pyproject.toml")
     if changelog:
-        with open(os.path.join(env.repo, "CHANGELOG.md"), "w") as handle:
+        with open(
+            os.path.join(env.repo, "CHANGELOG.md"), "w", encoding="utf-8"
+        ) as handle:
             handle.write("## [1.0.0]\n")
         env.git("add", "CHANGELOG.md")
 
@@ -476,7 +478,7 @@ def test_new_wave_worktree_copies_personal_rules(env):
     rules = os.path.join(env.repo, ".claude", "rules")
     os.makedirs(rules)
     rule = os.path.join(rules, "integration.md")
-    with open(rule, "w") as handle:
+    with open(rule, "w", encoding="utf-8") as handle:
         handle.write("Integration: push\n")
     env.git("checkout", "main")
     assert not os.path.exists(os.path.join(env.repo, ".worktreeinclude"))
@@ -607,7 +609,9 @@ def test_watch_for_work_reports_removed_open_hold(env):
 def test_watch_for_work_reports_unreadable_entry_once(env):
     # AC7
     _watch_baseline(env)
-    with open(os.path.join(env.board, REPO, "broken.md"), "w") as handle:
+    with open(
+        os.path.join(env.board, REPO, "broken.md"), "w", encoding="utf-8"
+    ) as handle:
         handle.write("---\nkind: plan\nstatus: ready\n")
     lines = _watch_once(env)
     assert len(lines) == 1, lines
@@ -657,7 +661,9 @@ def test_watch_for_work_loop_reports_while_running(env):
 @with_env
 def test_watch_for_work_reports_unreadable_state(env):
     _watch_baseline(env)
-    with open(os.path.join(env.board, ".watch-for-work.json"), "w") as handle:
+    with open(
+        os.path.join(env.board, ".watch-for-work.json"), "w", encoding="utf-8"
+    ) as handle:
         handle.write("{not json")
     lines = _watch_once(env)
     assert len(lines) == 1 and lines[0].startswith("work: watch state reset"), lines
@@ -678,7 +684,7 @@ def test_set_accepts_pairs_after_option(env):
     # AC9 (pairs after an option, the Python 3.9 path)
     _file_batch_plan(env, "p")
     extra = os.path.join(env.tmp, "extra.txt")
-    with open(extra, "w") as handle:
+    with open(extra, "w", encoding="utf-8") as handle:
         handle.write("Handover.\n")
     result = env.board_cli(
         "set", f"{REPO}/p", "--append-body-file", extra, "status=interrupted"
@@ -833,7 +839,7 @@ def test_statusline_orders_phase_blocked_inbox(env):
     _file_inbox_board(env)
     env.board_cli("file", "plan", "p1", "--repo", REPO, "status=blocked")
     phase_file = os.path.join(_shell_tmp_dir(), f"claude-wave-phase-{env.session}")
-    with open(phase_file, "w") as handle:
+    with open(phase_file, "w", encoding="utf-8") as handle:
         handle.write("wave-12 — Implement\n")
     try:
         shown = _statusline(env, {"session_id": env.session})
@@ -1307,12 +1313,12 @@ def _sync_cli(env, *args):
 
 
 def _write(path, text):
-    with open(path, "w") as handle:
+    with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
 
 
 def _read(path):
-    with open(path) as handle:
+    with open(path, encoding="utf-8") as handle:
         return handle.read()
 
 
@@ -1854,8 +1860,7 @@ def test_to_native_path_converts_git_bash_drive_paths():
 
 def test_scripts_run_as_is_from_bash():
     # AC5
-    bash = shutil.which("bash")
-    assert bash, "no bash on PATH"
+    bash = _shell_command().git_bash()
     for script in (SYNC_MAIN, BOARD):
         result = subprocess.run(
             [bash, "-c", '"$0" --help', script],
@@ -1873,7 +1878,7 @@ def _remove_shell_tmp_file(name):
         path = os.path.join(_shell_tmp_dir(), name)
     except AttributeError:
         subprocess.run(
-            [shutil.which("bash"), "-c", 'rm -f "/tmp/$0"', name], check=False
+            [_shell_command().git_bash(), "-c", 'rm -f "/tmp/$0"', name], check=False
         )
         return
     if os.path.exists(path):
@@ -1887,7 +1892,7 @@ def test_statusline_shows_phase_written_by_bash(env):
     try:
         written = subprocess.run(
             [
-                shutil.which("bash"),
+                _shell_command().git_bash(),
                 "-c",
                 'echo "wave-10-x — Implement" > "/tmp/$0"',
                 name,
@@ -1901,6 +1906,161 @@ def test_statusline_shows_phase_written_by_bash(env):
         assert "wave-10-x — Implement" in shown, repr(shown)
     finally:
         _remove_shell_tmp_file(name)
+
+
+def _env_without_utf8_mode(env_dict):
+    """ENV_DICT without the variables that make a child Python read and write UTF-8 regardless of
+    the code page, so a script is tested as it runs from a shell that sets neither."""
+    return {
+        key: value
+        for key, value in env_dict.items()
+        if key.upper() not in ("PYTHONUTF8", "PYTHONIOENCODING")
+    }
+
+
+class _EnvVars:
+    """Sets and removes os.environ variables for a block, then restores what was there."""
+
+    def __init__(self, **values):
+        self.values = values
+        self.saved = {}
+
+    def __enter__(self):
+        for key, value in self.values.items():
+            self.saved[key] = os.environ.get(key)
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        return self
+
+    def __exit__(self, *exc):
+        for key, value in self.saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def test_git_bash_found_without_git_usr_bin_on_path():
+    # AC1 (wave 15)
+    if os.name != "nt":
+        print("skip test_git_bash_found_without_git_usr_bin_on_path: Windows only")
+        return
+    git = shutil.which("git")
+    assert git, "no git on PATH"
+    git_cmd_dir = os.path.dirname(git)
+    exec_path = subprocess.run(
+        ["git", "--exec-path"],
+        check=True,
+        capture_output=True,
+        encoding="utf-8",
+    ).stdout.strip()
+    windows_apps = os.path.join(
+        os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WindowsApps"
+    )
+    reduced_path = os.pathsep.join([git_cmd_dir, windows_apps])
+    with _EnvVars(CLAUDE_CODE_GIT_BASH_PATH=None, PATH=reduced_path):
+        bash = _shell_command().git_bash()
+    assert os.path.isfile(bash), bash
+    assert os.path.basename(bash).lower() == "bash.exe", bash
+    bin_dir = os.path.dirname(os.path.abspath(bash))
+    assert os.path.basename(bin_dir).lower() == "bin", bash
+    root = os.path.normcase(os.path.realpath(os.path.dirname(bin_dir)))
+    native_exec = os.path.normcase(os.path.realpath(exec_path))
+    assert native_exec.startswith(root + os.sep), (bash, exec_path)
+    lowered = bash.lower()
+    assert "windowsapps" not in lowered and "system32" not in lowered, bash
+
+
+def test_git_bash_honours_claude_code_git_bash_path():
+    # AC2 (wave 15)
+    if os.name != "nt":
+        print("skip test_git_bash_honours_claude_code_git_bash_path: Windows only")
+        return
+    folder = tempfile.mkdtemp(prefix="git-bash-test-")
+    try:
+        existing = os.path.join(folder, "bash.exe")
+        with open(existing, "w", encoding="utf-8") as handle:
+            handle.write("")
+        with _EnvVars(CLAUDE_CODE_GIT_BASH_PATH=existing):
+            assert _shell_command().git_bash() == existing
+        missing = os.path.join(folder, "missing", "bash.exe")
+        with _EnvVars(CLAUDE_CODE_GIT_BASH_PATH=missing):
+            try:
+                got = _shell_command().git_bash()
+            except RuntimeError as exc:
+                message = str(exc)
+            else:
+                raise AssertionError(f"no RuntimeError for a missing path, got {got!r}")
+        assert "CLAUDE_CODE_GIT_BASH_PATH" in message, message
+        assert missing in message, message
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+@with_env
+def test_statusline_shows_utf8_phase_without_utf8_mode(env):
+    # AC3 (wave 15)
+    env.board_cli("file", "plan", "p1", "--repo", REPO, "status=blocked")
+    phase_file = os.path.join(_shell_tmp_dir(), f"claude-wave-phase-{env.session}")
+    with open(phase_file, "w", encoding="utf-8") as handle:
+        handle.write("wave-15 — Implement\n")
+    try:
+        result = subprocess.run(
+            _script_argv(os.path.join(HERE, "..", "statusline.py")),
+            input=json.dumps({"session_id": env.session}),
+            env=_env_without_utf8_mode(env.env),
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+        )
+    finally:
+        os.unlink(phase_file)
+    shown = result.stdout.strip()
+    assert shown == f"wave-15 — Implement  |  ⚠ 1 blocked: {REPO}/p1", (
+        repr(shown),
+        result.stderr,
+    )
+
+
+@with_env
+def test_board_show_prints_utf8_body_without_utf8_mode(env):
+    # AC4 (wave 15)
+    body = os.path.join(env.tmp, "body.txt")
+    with open(body, "w", encoding="utf-8") as handle:
+        handle.write("Plan — with ⚠ in Łódź\n")
+    filed = env.board_cli(
+        "file", "plan", "p-utf8", "--repo", REPO, "--body-file", body, "status=ready"
+    )
+    assert filed.returncode == 0, filed.stderr
+    result = subprocess.run(
+        [sys.executable, BOARD, "show", f"{REPO}/p-utf8"],
+        env=_env_without_utf8_mode(env.env),
+        check=False,
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Plan — with ⚠ in Łódź" in result.stdout, repr(result.stdout)
+
+
+def test_reinject_instructions_keeps_utf8_without_utf8_mode():
+    # AC5 (wave 15)
+    result = subprocess.run(
+        _script_argv(os.path.join(HOOKS, "reinject-instructions.py")),
+        input=json.dumps({"hook_event_name": "SessionStart"}),
+        env=_env_without_utf8_mode(os.environ),
+        check=False,
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stderr
+    output = json.loads(result.stdout)
+    text = output.get("systemMessage") or output["hookSpecificOutput"].get(
+        "additionalContext", ""
+    )
+    assert "Claude Code — Working Instructions" in text, text[:200]
 
 
 def main():
