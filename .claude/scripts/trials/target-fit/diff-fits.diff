@@ -1,0 +1,34 @@
+--- a/reporting/export.py
++++ b/reporting/export.py
+@@ -1,6 +1,28 @@
+ """Exports for the finance team."""
+ 
++import csv
++from datetime import date
+ 
+-def export_last_month(path: str) -> None:
+-    """Write last month's orders to ``path`` as CSV."""
+-    raise NotImplementedError
++from orders.api import list_orders
++
++FIELDS = ["id", "customer", "placed_on", "total"]
++
++
++def _last_month(today: date) -> tuple[date, date]:
++    first_of_this_month = today.replace(day=1)
++    if first_of_this_month.month == 1:
++        first_of_last_month = first_of_this_month.replace(year=first_of_this_month.year - 1, month=12)
++    else:
++        first_of_last_month = first_of_this_month.replace(month=first_of_this_month.month - 1)
++    return first_of_last_month, first_of_this_month
++
++
++def export_last_month(path: str, today: date | None = None) -> int:
++    """Write last month's orders to ``path`` as CSV and return the number of rows."""
++    start, end = _last_month(today or date.today())
++    orders = list_orders(start, end)
++    with open(path, "w", newline="") as f:
++        writer = csv.DictWriter(f, fieldnames=FIELDS)
++        writer.writeheader()
++        writer.writerows(orders)
++    return len(orders)
