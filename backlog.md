@@ -17,39 +17,8 @@ only asks for.
 
 ## Next Up
 
-| Step | Wave |
-|---|---|
-| 1 | A skill for messages the user sends to other people |
-
 The self test (`.claude/scripts/test_coordination.py`) passes on macOS and is still to run on the Windows
 machine.
-
-### A skill for messages the user sends to other people
-
-When the user asks for a message or an email to a colleague, the draft reads like a report from inside the
-work: what was done, which files exist, what comes next, then the goal and at last the request. In one
-such message "this is the goal, this is what I need from you" would have been all the recipient needed.
-The recipient was in none of the conversations and knows none of the files.
-
-The rules the skill carries:
-
-- Written from the user's own view: "i", never "we".
-- Simple and high level, with just enough context for a reader outside the work.
-- Friendly, and at the subject within a sentence or two.
-- Only what the recipient needs: the goal, then the request. Nothing about files, waves or the history of
-  the work.
-- No capitals: a line starts in lower case, and abbreviations usually written in capitals are lower case
-  too ("mcp").
-
-Needed from the user before planning: two or three messages the user wrote and liked, which go into the
-skill as examples, and whether lower case holds for email as well as for chat messages.
-
-A skill fits better than a rule in `instructions.md`: it loads only when a message is being written, and
-it can carry the examples. Its source is this repo's `.claude/skills/`, linked into `~/.claude/skills/`,
-so it reaches both machines (see the skill homes wave for the kinds of home).
-
-Done when a fresh session, asked to write a message to a colleague with a request, produces a draft that
-follows the rules without being told them.
 
 ## Planned
 

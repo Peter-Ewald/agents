@@ -14,6 +14,7 @@ individually into `~/.claude/skills/`, which stays a real directory. See
 | `ruff-cleanup` | Fixes the ruff violations the autofix hook leaves |
 | `sdk-release` | Releases `semantic_tracing` or `semantic_evaluation` |
 | `langfuse-upgrade` | Investigates a new langfuse release against both SDKs |
+| `message-to-others` | Writes a message the user sends to another person: goal, then request, in the user's voice |
 
 Two other kinds of skill are linked into `~/.claude/skills/` from the repo that owns them, not from this
 folder: the `semeval-*` skills for a consumer project's coding agent, and a repo's admin skill such as

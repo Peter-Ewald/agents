@@ -301,6 +301,23 @@ message, but deliberately stops short of bumping `pyproject.toml`'s version numb
 handoff to `sdk-release` is intentional, since `sdk-release` already expects the changelog entry this skill
 just wrote.
 
+## `message-to-others` (skill)
+
+[`../.claude/skills/message-to-others/SKILL.md`](../.claude/skills/message-to-others/SKILL.md)
+
+How the agent writes a message the user sends to another person: a Teams message, a chat message or an
+email to a colleague, an admin or another team. The recipient was in none of the user's conversations, so
+the draft states the goal and the request in the user's voice ("i") and leaves out files, waves and the
+history of the work. Teams messages are in lower case, except names, abbreviations and identifiers; an
+email has normal capitals and a subject line. The draft is handed over as rendered text between two
+horizontal rules, so it copies into Teams or Outlook as rich text. The skill carries three messages the
+user wrote as examples.
+
+It has no `paths:` trigger: its description matches requests such as "write Brandon a message" or "make
+this an email for Maria", and the rules that ask an agent to offer a draft message (the inbox, carrying
+messages) bring it in too. The trials in
+[`../.claude/scripts/trials/message-to-others/`](../.claude/scripts/trials/message-to-others/README.md)
+check that a fresh session follows it without being told the rules.
 
 ## `semeval-*` skills
 

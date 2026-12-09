@@ -50,7 +50,8 @@ Every tool call re-sends the whole conversation, so cost grows with context size
 
 `doc-conventions` is `paths`-triggered — Claude Code reloads its full content automatically on every
 markdown read/edit, so it's structurally guaranteed fresh. Every other skill (`wave`, `coordinate`,
-`ruff-cleanup`, `sdk-release`, `design-conventions`, `langfuse-upgrade`, the `semeval-*` skills and
+`ruff-cleanup`, `sdk-release`, `design-conventions`, `langfuse-upgrade`, `message-to-others`, the
+`semeval-*` skills and
 `onboard-newcomer`) has no file-glob trigger — it's matched by
 natural language or invoked explicitly — and its content is NOT reinjected across context compaction the way
 `instructions.md`/`CLAUDE.md` are via `reinject-instructions.py`. A memory of having read one of these
