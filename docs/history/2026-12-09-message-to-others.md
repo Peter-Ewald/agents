@@ -6,6 +6,13 @@ outcome: completed
 
 # Wave 15 (agents): Messages to other people read like the user wrote them
 
+Outcome note: the Formatting and Hand-over rows below changed during the wave after a paste test in
+Teams and Outlook. Copied as rich text, both drop the space between paragraphs, and an empty line
+inside a list item pastes as a gap within the item. The skill therefore puts a `&nbsp;` paragraph
+between top-level paragraphs and around lists, and joins a list item's question and its explanation
+with a hard break. Teams shows this exactly as intended; Outlook adds a small gap inside list items,
+which is accepted.
+
 ## Summary
 
 | | |

@@ -310,7 +310,8 @@ email to a colleague, an admin or another team. The recipient was in none of the
 the draft states the goal and the request in the user's voice ("i") and leaves out files, waves and the
 history of the work. Teams messages are in lower case, except names, abbreviations and identifiers; an
 email has normal capitals and a subject line. The draft is handed over as rendered text between two
-horizontal rules, so it copies into Teams or Outlook as rich text. The skill carries three messages the
+horizontal rules, so it copies into Teams or Outlook as rich text; `&nbsp;` paragraphs keep the empty
+lines between paragraphs, which both drop otherwise. The skill carries three messages the
 user wrote as examples.
 
 It has no `paths:` trigger: its description matches requests such as "write Brandon a message" or "make

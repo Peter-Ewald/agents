@@ -31,7 +31,7 @@ Answer two questions from the material at hand, and write only what serves them:
 | Honest about uncertainty | Where the user is not sure, say so: "(i think)", "not sure, but …". Never invent certainty |
 | Length follows the ask | A small ask is two or three sentences, and the ask itself opens the message: first what the user needs, then one sentence of why. No account of what led up to it. Scope limits and timing only where they change the answer ("this week", "the first version only reports …") |
 | Friendly and plain | Simple words, short sentences, in the recipient's vocabulary. A "thanks!" at the end where it fits |
-| Formatting | A blank line between paragraphs. Numbered lists as `1.`, `2.`; an explanation under a list item is its own paragraph, indented under the item. No headings, no bold, no tables, no code formatting |
+| Formatting | Short paragraphs. Numbered lists as `1.`, `2.`, with an empty line between items. An explanation under a list item starts on the next line of the same item, never after an empty line: the item's first line ends with a hard break (`\`) and the explanation is indented under it. No headings, no bold, no tables, no code formatting. The spacing for copying is in "Handing the draft over" |
 
 ### Teams and chat messages
 
@@ -51,14 +51,39 @@ user's first name, after a "Thanks," where it fits.
 - The answer around the draft follows the user's chat rules ("Talking to the User"); the draft does
   not. The answer's first line names the recipient and the channel ("Teams message to Brandon").
 - The draft stands in the answer as rendered text between two horizontal rules (`---`), never in a code
-  block, so it copies into Teams or Outlook with its lists and paragraphs intact.
+  block or a quote block, so it copies into Teams or Outlook with its lists and paragraphs intact.
+- Teams and Outlook drop the space between paragraphs when the draft is copied as rich text. So between
+  two top-level paragraphs, and before and after a list, stands a paragraph holding only `&nbsp;`, which
+  pastes as an empty line. Never inside a list: there it pastes as an empty line in the middle of an
+  item. The source of a short Teams draft:
+
+  ```markdown
+  hi Lena,
+
+  &nbsp;
+
+  the tool now works for a single run. before i build the next step, i'd need your call on two points.
+
+  &nbsp;
+
+  1. which run decides where a shared manhole goes?\
+     each run would put it somewhere else on its own line.
+
+  2. how close may two manholes end up after snapping?\
+     right now the tool uses 5 m.
+
+  &nbsp;
+
+  thanks!
+  ```
 - A question you have about the content (a missing name, a date, which option the user prefers) goes
   under Decide in the answer, never into the draft. Where the draft needs the missing value, write a
   short placeholder in square brackets.
 
 ## Examples
 
-Three messages the user wrote and liked. Their "we" was the user's choice.
+Three messages the user wrote and liked. Their "we" was the user's choice. They show the wording; the
+`&nbsp;` paragraphs from "Handing the draft over" are left out here.
 
 ### Questions to a domain expert
 
@@ -84,19 +109,16 @@ flag anything the move broke.
 steps 1 and 2 i would like to show you this week. before i actually build step 4, i'd need your call on
 three points.
 
-1. the two end manholes of the run: do they move too, or stay where they are?
-
+1. the two end manholes of the run: do they move too, or stay where they are?\
    they might be fixed by something else, for example a connection to an existing network or an outlet.
    if that depends on the case, what does it depend on?
 
 2. after a manhole moves, does its rim go to the ground level at the new position, or keep its current
-   level?
-
+   level?\
    the ground at the new spot can be higher or lower than where the manhole was. inverts wouldn't change
    either way.
 
-3. how far may a pipe stray from the line before you would add a manhole?
-
+3. how far may a pipe stray from the line before you would add a manhole?\
    pipes between manholes are of course straight. where the road curves, a straight pipe between two
    manholes on the line cuts the corner and runs away from the line. roughly how far, in metres, would
    you accept before adding a manhole? the first version only reports how far each pipe strays; adding
