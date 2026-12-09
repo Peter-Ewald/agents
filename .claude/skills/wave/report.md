@@ -11,6 +11,7 @@ Question: <only when blocked: one question that stands on its own, see below>
 Options: <only when blocked: two to four answers, the recommended one first, each with its effect>
 Decide: <numbered decisions, each with context, options and a default, or "nothing">
 Be aware: <one line each, or "nothing">
+For planning: <titles of the findings filed in the <topic name> inbox, or "nothing">
 Done: <at most three lines at the wave's reporting level>
 PR: <link>, merged as <sha>          (or: pushed to main as <sha>)
 ---
@@ -32,8 +33,7 @@ Done check
 Exit criteria: <each, met or not, with its evidence>
 Tests added beyond the cases: <list, or none>
 Deviations from the plan: <list, or none>
-Board: <holds satisfied, notices and requests filed>
-Follow-ups for the backlog: <list, or none>
+Board: <holds satisfied; findings, requests and notices filed>
 ```
 
 ## The head
@@ -44,19 +44,24 @@ coordinator relays it unchanged.
 - **Question** stands on its own, because the dialog may be all the user sees: what the wave is for, the
   acceptance case or plan row in plain words, what was tried, why it cannot go on, and what each option
   changes for the wave and for other waves.
-- **Decide** holds what the user has to choose or do that did not stop the wave: each decision numbered,
-  with what happened, why it matters for the wave's goal, lettered options and a default. A choice the
-  wave cannot go on without is the `Question:`, not a decision here.
+- **Decide** holds what the user has to choose or do about this run that did not stop the wave: each
+  decision numbered, with what happened, why it matters for the wave's goal, lettered options and a
+  default. A choice the wave cannot go on without is the `Question:`, not a decision here. In a merged
+  report a choice about later work is a finding, not a decision.
 - **Be aware** holds, one line each, the items of "Talking to the User"'s Be aware list that need no
   choice: a failed or flaky run, a missed gate, a failure that is not this wave's, an inconsistency, a
-  deviation from the plan, a new dependency, a breaking change, a follow-up that changes another backlog
-  entry or wave.
+  deviation from the plan, a new dependency, a breaking change.
+- **For planning** names, by title (each finding's `text`, shortened if long; not its entry name), the
+  findings the wave filed in its topic's inbox: what its result
+  means for later work, such as a follow-up, a change to another backlog entry, or a choice to keep or
+  revert something the run did (see `instructions.md`'s "Who tells me what"). The topic's planning
+  session raises them; the coordinator only counts them.
 - **Done** says what now works or is decided, at the wave's reporting level, and verification as one
   result: "acceptance cases pass; Copilot eval set copilot-dev v3 passed 3 of 3". No file lists, no
   process steps.
 
-Decide and Be aware are always present, with "nothing" when empty, so a missing field is a defect and
-not silence.
+Decide, Be aware and For planning are always present, with "nothing" when empty, so a missing field is
+a defect and not silence.
 
 ## The evidence
 

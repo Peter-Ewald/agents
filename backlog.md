@@ -19,90 +19,13 @@ only asks for.
 
 | Step | Wave |
 |---|---|
-| 1 | Topics: a backlog, an inbox and a planning session per line of work |
-| 2 | Target design: binding documents every plan is checked against |
-| 3 | A skill for messages the user sends to other people |
-| 4 | Pilot: parallel waves on a real release |
-| 5 | Every skill has a stated home and reaches the sessions that need it |
+| 1 | Target design: binding documents every plan is checked against |
+| 2 | A skill for messages the user sends to other people |
+| 3 | Pilot: parallel waves on a real release |
+| 4 | Every skill has a stated home and reaches the sessions that need it |
 
-Step 2 builds on step 1, because target documents live per topic. Steps 3 and 5 depend on nothing and may
-land at any time. Once steps 1 and 2 have landed, the self test (`.claude/scripts/test_coordination.py`)
-runs on both machines, macOS and Windows.
-
-### Topics: a backlog, an inbox and a planning session per line of work
-
-Two repos carry more than one line of work in one backlog. `Checkmate/backlog.md` (about 2,600 lines)
-mixes Project Green with the legal proof of concept, kept apart by letters in front of the wave names.
-`Semantic_Evaluation/backlog.md` (about 2,700 lines) mixes the evaluation system with its integration into
-IDP, kept apart by sections inside Next Up. The user runs one planning session per line of work. A session
-that reads the whole backlog picks up waves of the other line, and the user keeps inventing groupings
-inside one file to prevent that.
-
-The same lines of work have no owner after a merge. The wave agent, the coordinator and the planning
-session each reflect on a merged wave's result, so the user is drawn into the same conversation two or
-three times, and a suggested follow-up does not say whether something failed or whether an agent is only
-thinking ahead. The `coordinate` skill asks for this today: on a report with decisions or Be aware lines
-the coordinator adds what they mean for other waves, and a content follow-up reaches the user through the
-coordinator's relay of the wave report, next to a failed run. Who sends a message to another repo's agent is not settled either: sometimes
-the coordinator asks the user to carry it, sometimes it files it itself.
-
-The wave introduces the **topic**: a line of work inside a repo with its own backlog, its own inbox and
-its own planning session. A repo with one line of work is one topic, and nothing changes for it.
-
-| Repo | Topic | Backlog |
-|---|---|---|
-| `Checkmate` | Project Green | `project_green/backlog.md` |
-| `Checkmate` | Legal proof of concept | `legal_poc/backlog.md` |
-| `Semantic_Evaluation` | The evaluation system, including the RamGPT tracing work | `backlog.md` at the repo root |
-| `Semantic_Evaluation` | Integration into IDP | A folder to choose when planning; none exists yet |
-
-Unchanged: wave numbers stay unique per repo, and `docs/history/`, the integration lock and the board
-folder stay one per repo.
-
-Who tells the user what:
-
-| Who | Tells the user | Never |
-|---|---|---|
-| Coordinator | That a wave started, merged, is blocked or failed. A wave's question. What did not go as planned in a run (a failed or flaky run, a missed gate, a deviation), as the wave wrote it. Effects across waves and repos: a hold, an order that should change, a conflict | Reflects on a result or proposes a follow-up |
-| Planning session, one per topic | What a result means for the topic, follow-ups, changes to the topic's backlog, the next wave | Reports running state |
-| Wave agent | Its own wave | |
-
-What the wave delivers:
-
-- **A repo states its topics** in a place the wave skill, `board.py` and the hooks can read. Decide the
-  place when planning (the repo's `CLAUDE.md`, or a file under `.claude/rules/`), and whether a repo with
-  topics keeps a root backlog for work that belongs to none of them.
-- **Planning reads one topic.** The wave skill's Plan phase reads the backlog of the topic the wave
-  belongs to, and `instructions.md`'s "single `backlog.md` at the repository root" becomes "one per
-  topic".
-- **An inbox per topic.** A `request` or `notice` names its topic, and `board.py inbox` filters by it. An
-  entry without a topic is raised by every planning session of the repo. The session start hook and the
-  statusline count per topic.
-- **Content findings go to the topic, not to the coordinator.** A merged wave files what its result means
-  for later work (today's "Follow-ups for the backlog" and the content part of `Decide:` and `Be aware:`) in its
-  topic's inbox. The coordinator's message names only how many wait and their titles: "merged; 2 items
-  wait for the Project Green planning session: …". The planning session raises them when the user next
-  opens it. Decide when planning how a finding the user already answered in an interactive wave's own
-  session reaches the planning session as settled, so that it is not asked a second time.
-- **Agents carry their own messages.** An agent that needs something from another repo's or topic's agent
-  files it on the board itself and tells the user in one line that it did. The user is asked to carry a
-  message only when the recipient is a person or a repo that another team owns.
-- **Two overviews.** The coordinator, and only the coordinator, keeps one list of everything that waits
-  for the user across all sessions. A planning session shows the next waves of its own topic as a short
-  table: wave number, one sentence on what the wave does or makes possible, batch or interactive, and what
-  it waits for.
-
-Splitting the two existing backlogs is backlog curation in `Checkmate` and `Semantic_Evaluation`, done by
-a session in each repo right after this wave lands; this wave delivers the harness side.
-
-Files this touches: `instructions.md` ("Backlog maintenance", "A repo's inbox", "Talking to the User"),
-the wave skill (`SKILL.md`, `board.md`, `report.md`), the `coordinate` skill, `board.py` with
-`test_coordination.py`, the hooks and the statusline that print the inbox, `docs/05-parallel-waves.md` and
-`docs/glossary.md`.
-
-Done when a planning session opened for Project Green reads only that topic's backlog and inbox; a merged
-batch wave's content findings sit in its topic's inbox while the coordinator's message names only their
-titles; and the self test passes on macOS and Windows.
+Steps 2 and 4 depend on nothing and may land at any time. Once step 1 has landed, the self test
+(`.claude/scripts/test_coordination.py`) runs on both machines, macOS and Windows.
 
 ### Target design: binding documents every plan is checked against
 
@@ -120,7 +43,7 @@ The path of a document says how binding it is:
 | `docs/considerations/` | Open thinking: options, drafts, questions | No. A part that is decided moves to `docs/target/`, a part that is built moves to the documents that describe what is built, and it is removed here |
 | The rest of `docs/` | What is built | It describes; a wave's documentation upkeep keeps it true |
 
-A topic (see the topics wave) holds its own two folders next to its backlog, for example
+A topic (a line of work with its own backlog, see `instructions.md`'s "Topics") holds its own two folders next to its backlog, for example
 `project_green/docs/target/`. What binds the whole repo sits in the root `docs/target/`. A plan reads the
 repo's and its topic's.
 

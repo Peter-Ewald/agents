@@ -62,21 +62,48 @@ Report. Briefed with a handover instead, it runs only the Integrate phase of a p
 
 The one long-lived session (`claude --name coordinator`, then `/coordinate`) that starts ready waves as
 wave runners, at most four at once, relays their questions to you, wakes parked waves and keeps plan
-statuses true. It never edits code or merges.
+statuses true. It tells you running state, what did not go as planned, effects across waves and how many
+findings wait for which planning session, and keeps the one list of what waits for you
+(`board.py for-user`). It never reflects on a result, proposes a follow-up, edits code or merges.
 
 ## Coordination board
 
 The files under `~/.claude/coordination/`, one folder per repo, holding the rules between waves that must
-outlast a session: plan entries, holds, requests, notices and locks. Read and written through `board.py`.
+outlast a session: plan entries, holds, findings, requests, notices and locks. Read and written through `board.py`.
 See [`05-parallel-waves.md`](05-parallel-waves.md).
 
 ## Inbox
 
-A repo's open `request` and `notice` entries on the coordination board: work another repo asked for,
-and facts with steps for this repo, such as a release to adopt or a change the next release's changelog
-must cover. The agent whose session works on the repo raises them with you and deletes each once it
-is a backlog entry, acted on or closed; the coordinator does not act on them. `board.py inbox` lists them
-and the statusline counts them. Not a message queue: nothing is delivered or acknowledged. See `instructions.md`'s "A repo's inbox".
+The open `finding`, `request` and `notice` entries on the coordination board for a repo or, in a repo
+with topics, for one [topic](#topic): what a merged wave's result means for later work, work another
+repo asked for, and facts with steps for this repo, such as a release to adopt or a change the next
+release's changelog must cover. An entry without a topic is raised by every planning session of the repo.
+The agent whose session works on the topic raises the entries with you and deletes each once it is a
+backlog entry, acted on, dropped or closed; the coordinator does not act on them. `board.py inbox` lists
+them and the statusline counts them. Not a message queue: nothing is delivered or acknowledged. See
+`instructions.md`'s "The inbox of a repo or topic".
+
+## Finding
+
+A `finding` is a board entry a wave files in its topic's [inbox](#inbox) for what its result means for
+later work: a follow-up, a change to the backlog, a question the result raised. The wave report names
+its findings by title in the `For planning:` field. The planning session of the topic offers to turn
+each into a backlog entry or to drop it, then deletes it; a finding that holds a choice is asked there
+as a numbered decision.
+
+## Topic
+
+A line of work inside a repo, with its own backlog, its own inbox and its own planning session. A repo
+with one line of work is one topic and states nothing; a repo with several lists them in a `## Topics`
+table in its `CLAUDE.md` (key, name, backlog path), and board entries carry the key as `topic=`. Wave
+numbers, `docs/history/` and the integration lock stay per repo. `board.py topics --repo <repo>` lists
+them. See `instructions.md`'s "Topics".
+
+## Planning session
+
+The session that works on one [topic](#topic): it raises the topic's inbox first, curates the topic's
+backlog, plans the topic's next waves and says what a result means and what to do next. One per topic;
+the [coordinator](#coordinator) reports running state instead.
 
 ## Plan entry
 
@@ -119,9 +146,9 @@ approval of the commit.
 ## Wave report
 
 What a wave returns when it ends, and its PR description. Its head is for you: status, the question when
-blocked, and the fields `Decide:`, `Be aware:` and `Done:` (see *Message sections*; the first two say
-"nothing" when empty). Below a line follows the evidence for the PR: acceptance cases, done check,
-deviations, follow-ups. The coordinator relays only the head.
+blocked, and the fields `Decide:`, `Be aware:`, `For planning:` and `Done:` (see *Message sections*; the first
+three say "nothing" when empty). Below a line follows the evidence for the PR: acceptance cases, done check,
+deviations. The coordinator relays only the head.
 
 ## Reporting level
 
@@ -141,8 +168,8 @@ step. An empty section is left out; a direct answer of up to three lines is just
 
 ## Backlog
 
-The persistent, forward-looking `backlog.md` at a repo's root (formerly named `implementation_plan.md`).
-Lists pending and in-progress waves only — a completed wave's section is removed entirely, not marked
+The persistent, forward-looking list of a [topic](#topic)'s work: `backlog.md` at the repo's root, or the
+file its row in the repo's `## Topics` table names. One per topic. Lists pending and in-progress waves only — a completed wave's section is removed entirely, not marked
 done. Grouped into three tiers by descending certainty and immediacy — **Next Up** (ordered, landing soon),
 **Planned** (committed, not yet sequenced), **Later Considerations** (ideas that may never be built) — so
 an agent can surface just the tier a question's horizon implies instead of the whole file. See

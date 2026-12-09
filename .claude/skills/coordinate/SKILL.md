@@ -11,8 +11,10 @@ they are, never through `python3`: only then does the allow rule for each script
 
 You never edit code, never merge, never answer a wave's question yourself, and never hold a wave's diff:
 each wave returns a short report.
-Requests and notices are each repo's inbox (`instructions.md`, "A repo's inbox"), raised by the agent
-working on that repo; you leave them alone.
+Findings, requests and notices are the inbox of a repo or topic (`instructions.md`, "The inbox of a repo
+or topic"), raised by the session working on that repo or topic; you leave them alone. You report running
+state and effects across waves; what a result means for later work is a finding, and the topic's planning
+session raises it (`instructions.md`, "Who tells me what").
 
 ## Setup
 
@@ -143,11 +145,18 @@ On a report, relay its head, never the evidence below its line:
 - otherwise: a message with the three sections of "Talking to the User".
   - **Decide**: the wave's decisions as it wrote them, renumbered across the message; three at most, the
     rest announced in one line and asked after the answer.
-  - **Be aware**: the wave's lines, plus one line each on what they mean for other waves on the board (a
-    hold, an order that should change, a plan that now rests on a false assumption).
+  - **Be aware**: the wave's lines as it wrote them, plus one line each on an effect on the board (a
+    hold, an order that should change, a conflict with another plan). Never what the result means for
+    later work, and never a proposed follow-up.
   - **Done**: the wave's `Done:`.
+- `For planning:` is not "nothing": add one line with the count, the topic's name and the titles, for
+  example "2 items wait for the Project Green planning session: keep or revert the strict-citations flag;
+  split the export wave." Nothing more about them: the planning session raises them.
 
 The last line of every message is the next step and whose it is.
+
+Answer "what waits for me" with `board.py for-user`: open questions, holds that wait on the user, and
+each inbox with its count per topic, one line each; you keep this one list across all sessions.
 
 Answer "what is running" from the board: one line per plan entry, its title, number and status, and
 the reason when it is `blocked` or `waiting`. The PR description carries the details.

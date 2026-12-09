@@ -11,6 +11,16 @@ optional markdown body. Values are plain one-line text, taken verbatim: nothing 
 interpreted (no comments, no lists) and a value cannot hold a line break; longer text goes in
 the body.
 
+A repo can declare several lines of work (topics) in a ``## Topics`` table in its ``CLAUDE.md``
+(``| Topic | Name | Backlog |``, read from ``$CLAUDE_PROJECTS_DIR/<repo>/CLAUDE.md``, default
+``~/Projects``). Entries carry an optional ``topic`` field checked against that table; plans and
+findings must carry one in a repo with topics.
+
+Kinds: ``plan``, ``hold``, ``lock``, and the inbox kinds ``request``, ``notice`` and ``finding``
+(a fact a wave found for its topic's next session). ``inbox`` lists the inbox entries, optionally
+of one topic; ``topics`` lists a repo's topics; ``for-user`` lists everything that waits for the
+user: blocked plans, open holds on the user, and the inboxes with their per-topic counts.
+
 Stdlib only; usable as a CLI (``board.py --help``) and as a module by the coordination hooks.
 """
 
@@ -27,8 +37,9 @@ import tempfile
 import time
 from typing import NamedTuple
 
-KINDS = ("plan", "hold", "request", "notice", "lock")
-INBOX_KINDS = ("request", "notice")
+KINDS = ("plan", "hold", "request", "notice", "finding", "lock")
+INBOX_KINDS = ("request", "notice", "finding")
+NO_TOPIC = "no topic"
 LOCK_MAX_AGE = dt.timedelta(hours=2)
 
 
@@ -97,6 +108,74 @@ def wave_matches(value: str, repo: str, key: str) -> bool:
         return False
     ref_repo, ref_key = parse_wave_ref(value)
     return ref_repo == repo and ref_key == key
+
+
+# --------------------------------------------------------------------------- topics
+
+
+class Topic(NamedTuple):
+    key: str
+    name: str
+    backlog: str
+
+
+TOPIC_KEY = re.compile(r"[a-z0-9][a-z0-9-]*")
+
+
+def projects_dir() -> str:
+    return os.environ.get("CLAUDE_PROJECTS_DIR") or os.path.expanduser("~/Projects")
+
+
+def _cells(line: str) -> list[str]:
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def topics(repo: str) -> list[Topic]:
+    """The topics of REPO from the ``## Topics`` table in its CLAUDE.md; [] without one."""
+    path = os.path.join(projects_dir(), repo, "CLAUDE.md")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    except UnicodeDecodeError as exc:
+        raise BoardError(f"{path}: not UTF-8 ({exc})") from None
+    start = next((i for i, ln in enumerate(lines) if ln.strip() == "## Topics"), None)
+    if start is None:
+        return []
+    rows: list[str] = []
+    for line in lines[start + 1 :]:
+        if line.lstrip().startswith("|"):
+            rows.append(line)
+        elif rows or line.startswith("#"):
+            break
+    found: list[Topic] = []
+    for line in rows:
+        cells = _cells(line)
+        if cells[0].lower() == "topic" or all(
+            re.fullmatch(r":?-+:?", c) for c in cells
+        ):
+            continue  # header and separator
+        key = cells[0].strip("`").strip()
+        if len(cells) < 3 or not TOPIC_KEY.fullmatch(key):
+            raise BoardError(f"{path}: invalid topic row: {line.strip()}")
+        if any(t.key == key for t in found):
+            raise BoardError(f"{path}: duplicate topic key '{key}': {line.strip()}")
+        found.append(Topic(key, cells[1], cells[2].strip("`").strip()))
+    if not found:
+        raise BoardError(f"{path}: the ## Topics heading has no valid topic row")
+    return found
+
+
+def check_topic(repo: str, key: str) -> None:
+    """Raise BoardError unless KEY is a topic REPO declares."""
+    declared = [t.key for t in topics(repo)]
+    if not declared:
+        raise BoardError(f"{repo} declares no topics in CLAUDE.md")
+    if key not in declared:
+        raise BoardError(
+            f"unknown topic '{key}' for {repo}; declared: {', '.join(declared)}"
+        )
 
 
 # --------------------------------------------------------------------------- entries
@@ -218,8 +297,25 @@ def entries(repo: str) -> list[Entry]:
     return read_board(repo)[0]
 
 
-def inbox_entries(repo: str) -> list[Entry]:
-    return [e for e in entries(repo) if e.kind in INBOX_KINDS]
+def inbox_entries(repo: str, topic: str | None = None) -> list[Entry]:
+    """The inbox of REPO; with TOPIC, the entries of that topic and those without a topic."""
+    return [
+        e
+        for e in entries(repo)
+        if e.kind in INBOX_KINDS and (not topic or e.get("topic") in ("", topic))
+    ]
+
+
+def inbox_counts(repo: str) -> list[tuple[str, int]]:
+    """Inbox entries per declared topic (table order), then "no topic"; zeros left out."""
+    declared = [t.key for t in topics(repo)]
+    if not declared:
+        return []
+    tally = dict.fromkeys([*declared, NO_TOPIC], 0)
+    for entry in inbox_entries(repo):
+        key = entry.get("topic")
+        tally[key if key in declared else NO_TOPIC] += 1
+    return [(key, n) for key, n in tally.items() if n]
 
 
 def all_repos() -> list[str]:
@@ -245,7 +341,7 @@ def is_stale(entry: Entry, now: dt.datetime | None = None) -> bool:
     if entry.kind == "lock":
         created = _parse_dt(entry.get("created"))
         return created is not None and now - created > LOCK_MAX_AGE
-    if entry.kind in ("hold", "plan", "request", "notice"):
+    if entry.kind in ("hold", "plan", "request", "notice", "finding"):
         expires = entry.get("expires")
         try:
             return bool(expires) and dt.date.fromisoformat(expires) < _today(now)
@@ -302,14 +398,19 @@ def summary(entry: Entry) -> str:
         return f"from {sender}: {need}" if sender else need
     if kind == "notice":
         return entry.get("text") or fallback
+    if kind == "finding":
+        text = entry.get("text") or fallback
+        sender = entry.get("from")
+        return f"from {sender}: {text}" if sender else text
     return fallback
 
 
 def format_line(entry: Entry, now: dt.datetime | None = None) -> str:
     stale = "  STALE" if is_stale(entry, now) else ""
+    topic = f"topic={entry.get('topic')}  " if entry.get("topic") else ""
     return (
         f"{entry.repo}/{entry.name}  kind={entry.kind}  "
-        f"status={entry.get('status', '-')}  {summary(entry)}{stale}"
+        f"status={entry.get('status', '-')}  {topic}{summary(entry)}{stale}"
     )
 
 
@@ -401,6 +502,15 @@ def cmd_file(args) -> int:
         raise BoardError(f"{args.repo}/{args.name} already exists")
     fields = {"kind": args.kind}
     fields.update(_parse_pairs(args.pairs))
+    if fields.get("topic"):
+        check_topic(args.repo, fields["topic"])
+    elif args.kind in ("plan", "finding"):
+        declared = [t.key for t in topics(args.repo)]
+        if declared:
+            raise BoardError(
+                f"{args.kind} needs topic=<key> in {args.repo}; "
+                f"declared: {', '.join(declared)}"
+            )
     fields.setdefault("created", dt.date.today().isoformat())
     body = "\n" + _read_file(args.body_file) if args.body_file else "\n"
     _write_atomic(path, render(fields, body))
@@ -411,7 +521,10 @@ def cmd_file(args) -> int:
 def cmd_set(args) -> int:
     repo, name = _split_ref(args.ref)
     entry = read_entry(repo, name)
-    entry.fields.update(_parse_pairs(args.pairs))
+    pairs = _parse_pairs(args.pairs)
+    if pairs.get("topic"):
+        check_topic(repo, pairs["topic"])
+    entry.fields.update(pairs)
     body = entry.body
     if args.append_body_file:
         body = body.rstrip("\n") + "\n\n" + _read_file(args.append_body_file)
@@ -566,13 +679,63 @@ def cmd_watch_for_work(args) -> int:
 
 
 def cmd_inbox(args) -> int:
+    if args.topic:
+        if not args.repo:
+            raise BoardError("--topic needs --repo")
+        check_topic(args.repo, args.topic)
     broken: list[Unreadable] = []
     for repo in [args.repo] if args.repo else all_repos():
         found, bad = read_board(repo)
         broken += bad
         for entry in found:
-            if entry.kind in INBOX_KINDS:
+            if entry.kind in INBOX_KINDS and (
+                not args.topic or entry.get("topic") in ("", args.topic)
+            ):
                 print(format_line(entry))
+    return _report_unreadable(broken)
+
+
+def cmd_topics(args) -> int:
+    for topic in topics(args.repo):
+        print(f"{topic.key}\t{topic.name}\t{topic.backlog}")
+    return 0
+
+
+def cmd_for_user(args) -> int:
+    questions: list[str] = []
+    waiting: list[str] = []
+    inboxes: list[str] = []
+    broken: list[Unreadable] = []
+    for repo in all_repos():
+        found, bad = read_board(repo)
+        broken += bad
+        for entry in found:
+            if entry.kind == "plan" and entry.get("status") == "blocked":
+                questions.append(format_line(entry))
+            elif (
+                entry.kind == "hold"
+                and entry.get("status", "open") == "open"
+                and entry.get("on").startswith("user")
+            ):
+                waiting.append(format_line(entry))
+        inbox = [e for e in found if e.kind in INBOX_KINDS]
+        if inbox:
+            counts = inbox_counts(repo)
+            detail = f" ({', '.join(f'{k} {n}' for k, n in counts)})" if counts else ""
+            inboxes.append(f"{repo} {len(inbox)}{detail}")
+            inboxes += [f"  {format_line(e)}" for e in inbox]
+    groups = (
+        ("Questions:", questions),
+        ("Waiting on you:", waiting),
+        ("Inboxes:", inboxes),
+    )
+    shown = [(heading, lines) for heading, lines in groups if lines]
+    if not shown:
+        print("Nothing waits for the user.")
+    for heading, lines in shown:
+        print(heading)
+        for line in lines:
+            print(f"  {line}")
     return _report_unreadable(broken)
 
 
@@ -594,9 +757,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--status")
     p.set_defaults(func=cmd_list)
 
-    p = sub.add_parser("inbox", help="requests and notices: the repos' inbox")
+    p = sub.add_parser("inbox", help="findings, requests and notices: the repos' inbox")
     p.add_argument("--repo")
+    p.add_argument(
+        "--topic", help="only this topic's entries and those without a topic"
+    )
     p.set_defaults(func=cmd_inbox)
+
+    p = sub.add_parser(
+        "topics", help="a repo's topics: key, name, backlog (tab-separated)"
+    )
+    p.add_argument("--repo", required=True)
+    p.set_defaults(func=cmd_topics)
+
+    p = sub.add_parser(
+        "for-user",
+        help="what waits for the user: blocked plans, holds on the user, the inboxes",
+    )
+    p.set_defaults(func=cmd_for_user)
 
     p = sub.add_parser("file", help="create an entry")
     p.add_argument("kind")

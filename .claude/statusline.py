@@ -4,7 +4,8 @@
 - the current wave and phase, if the `wave` skill has written one for this session;
 - the blocked plans on the coordination board, in every session, so a wave waiting for the
   user's answer stays visible wherever the user is working: ``⚠ 2 blocked: Repo/wave-m6, …``;
-- the open requests and notices (the inbox) per repo, in every session: ``inbox: agents 2, Checkmate 1``;
+- the open findings, requests and notices (the inbox) per repo, with a split by topic for a repo that
+  declares topics, in every session: ``inbox: agents 4 (alpha 2, no topic 2), Checkmate 1``;
 - the board entries that cannot be read, in every session, the first one named and the rest
   counted: ``⚠ board unreadable: agents/wave-m6, +2``. The other board parts skip such an entry;
 - the active repos whose local `main` is behind `origin/main`, in every session: ``main behind: agents 3, Checkmate 1``.
@@ -58,13 +59,20 @@ def inbox():
     try:
         import board
 
-        counts = [(repo, len(board.inbox_entries(repo))) for repo in board.all_repos()]
+        parts = []
+        for repo in board.all_repos():
+            total = len(board.inbox_entries(repo))
+            if not total:
+                continue
+            try:
+                split = board.inbox_counts(repo)
+            except board.BoardError:
+                split = []  # a broken topics table falls back to the plain count
+            detail = f" ({', '.join(f'{k} {n}' for k, n in split)})" if split else ""
+            parts.append(f"{repo} {total}{detail}")
     except Exception:  # noqa: BLE001 — a broken entry must never break the statusline
         return ""
-    counts = [(repo, n) for repo, n in counts if n]
-    if not counts:
-        return ""
-    return "inbox: " + ", ".join(f"{repo} {n}" for repo, n in counts)
+    return "inbox: " + ", ".join(parts) if parts else ""
 
 
 def unreadable():

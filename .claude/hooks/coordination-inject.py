@@ -4,8 +4,10 @@
 Inside a repo it injects that repo's board. Outside a repo (for example a window opened on a
 folder of repos) it injects every repo's board, one block per repo that has open entries. Silent
 when nothing is open. Nothing is deleted: expired notices, expired holds and old locks are
-shown as STALE. When a shown entry is a request or notice, a final line points to the repo's
-inbox rule in instructions.md. An entry that cannot be read is named in its repo's block as
+shown as STALE. In a repo that declares topics, an entry with a topic shows `topic=<key>` and,
+when the repo has inbox entries, its block ends with `Inbox by topic: alpha 2, no topic 1`
+(a broken topics table is named in the block instead). When a shown entry is a finding, request
+or notice, a final line points to the inbox rule in instructions.md. An entry that cannot be read is named in its repo's block as
 `unreadable: <repo>/<name>: <reason>`, so one broken file never hides the rest. See
 `.claude/scripts/board.py` for the board layout.
 """
@@ -21,8 +23,9 @@ import board
 
 MAX_CHARS = 10_000
 INBOX_POINTER = (
-    "Requests and notices are the repo's inbox: raise them per "
-    "instructions.md § \"A repo's inbox\" once the session's work concerns that repo."
+    "Findings, requests and notices are the inbox of a repo or of one of its topics: raise "
+    'them per instructions.md § "The inbox of a repo or topic" once the session\'s work '
+    "concerns it."
 )
 
 
@@ -41,6 +44,16 @@ def board_block(repo, shown, broken):
         return None
     lines = [board.format_line(e) for e in shown]
     lines += [f"unreadable: {u.ref}: {u.reason}" for u in broken]
+    if any(e.kind in board.INBOX_KINDS for e in shown):
+        try:
+            counts = board.inbox_counts(repo)
+        except board.BoardError as exc:
+            lines.append(f"topics: {exc}")
+        else:
+            if counts:
+                lines.append(
+                    "Inbox by topic: " + ", ".join(f"{k} {n}" for k, n in counts)
+                )
     return f"Coordination board for {repo}:\n" + "\n".join(lines)
 
 

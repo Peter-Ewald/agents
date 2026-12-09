@@ -1,10 +1,11 @@
 ---
 name: wave
 argument-hint: [wave-name-or-number]
-description: Runs a wave from backlog.md through its phases (plan, specify, implement, documentation upkeep, verification, done check, integrate, report) per instructions.md's Implementation Waves section, in its own worktree. Use when planning, starting or continuing a specific pending wave, or when the user says things like "let's plan wave 2", "start wave 3", "run wave 12 interactively" or "continue wave 3".
+description: Runs a wave from its topic's backlog through its phases (plan, specify, implement, documentation upkeep, verification, done check, integrate, report) per instructions.md's Implementation Waves section, in its own worktree. Use when planning, starting or continuing a specific pending wave, or when the user says things like "let's plan wave 2", "start wave 3", "run wave 12 interactively" or "continue wave 3".
 ---
 
-Drive the target wave (named by `$ARGUMENTS`, or the next one in `backlog.md`'s Next Up tier) through the
+Drive the target wave (named by `$ARGUMENTS`, or the next one in the Next Up tier of its topic's backlog,
+see `instructions.md`'s "Topics") through the
 phases of `instructions.md`'s Implementation Waves section. Supporting files, read when the phase needs
 them:
 
@@ -44,8 +45,11 @@ Each subagent is fresh and runs once: a correction or a retry is a new brief, ne
 ## 1. Plan
 
 Once ready to lock in a concrete plan (backlog curation and design discussion having happened in normal
-mode), call `EnterPlanMode`. Locate the wave in `backlog.md`'s Next Up tier; something named from Planned
-or Later Considerations is promoted to Next Up first, rewritten to fit that tier's tone.
+mode), call `EnterPlanMode`. Name the wave's topic: in a repo with topics (`board.py topics --repo
+<repo>` prints them), the one the user named, or ask; a repo without topics has one backlog and needs no
+key. Locate the wave in that topic's backlog, in its Next Up tier; something named from Planned or Later
+Considerations is promoted to Next Up first, rewritten to fit that tier's tone. When you tell the user
+what comes next, show the topic's next waves as the table in `instructions.md`'s "Who tells me what".
 
 Name the repos the change needs, with their roles from `instructions.md`'s "Repositories and their
 roles". The session starts in `~/Projects`, outside every repo, so nothing repo-specific is loaded yet.
@@ -55,11 +59,12 @@ fetches. A line starting `not synced` says why `main` stayed behind; read `origi
 origin/main:<file>`) where it matters. Then, for each affected repo, read:
 
 - its `CLAUDE.md` and untracked `.claude/rules/*.md` (conventions, test commands, `Integration: push`)
-- its `backlog.md`: Next Up and the Planned entries the change touches
+- the topic's backlog: Next Up and the Planned entries the change touches; no other topic's
 - its `docs/history/index.md`, opening only the detail files whose titles relate; cite them where they
   shaped the plan
-- its inbox, `board.py inbox --repo <repo>`, raised with the user per `instructions.md`'s "A repo's
-  inbox"; a notice the wave will act on is named in the plan
+- the topic's inbox, `board.py inbox --repo <repo> --topic <key>` (without `--topic` in a repo without
+  topics), raised with the user per `instructions.md`'s "The inbox of a repo or topic"; a notice the wave
+  will act on is named in the plan
 
 Work in two repos is one plan per repo, each filed in its own repo's board folder with its own
 `integration`, linked by a `request` and a hold (see [board.md](board.md)). A plan that changes a
@@ -101,7 +106,7 @@ Below the summary:
 - **Board fields**: holds on other waves (`start` or `merge`, see [board.md](board.md)), exclusive
   resources (for example service ports), new dependencies approved with the plan, and `integration`: `push`
   when the repo's `CLAUDE.md` or one of its `.claude/rules/*.md` carries an `Integration: push` line, `pr`
-  otherwise.
+  otherwise; and `topic`, the wave's topic key, in a repo with topics.
 
 Before finalizing, invoke `design-conventions` via the Skill tool and check the approach against it.
 Discuss the plan with the user per `instructions.md`'s "Talking to the User": the summary and the open
@@ -162,7 +167,9 @@ Keep it to what this wave made wrong; a wave never runs a documentation sweep (s
 `doc-conventions` via the Skill tool first. README and docstring rewrites of touched code are sub-tasks
 like any other. Yourself:
 
-- Remove the wave's section from `backlog.md` and correct any other entry whose shape this wave changed.
+- Remove the wave's section from its topic's backlog. Mechanical corrections to other entries (a
+  renumbered step, a dependency on this wave rewritten as a plain fact) stay with the wave; anything else
+  this wave's result means for later work is a finding, filed after the merge (step 7).
 - Fix the specific documentation claims this wave made false.
 - Archive the session plan to `docs/history/` per `CLAUDE.md`'s "Plan history archiving".
 - `CHANGELOG.md`, only in the wave that releases the package; others file a `notice` for it, which the
@@ -206,7 +213,7 @@ Commit messages follow `instructions.md`'s "Commit messages", passed with `-m`, 
    [board.md](board.md), and return the report with status `waiting`. Integration continues later from the
    handover, in a fresh agent.
 2. **Take the lock:** `board.py lock <repo> --wave <wave key>`. If another wave holds it, wait and retry.
-3. **Rebase** on the current `origin/main`. Conflicts in `backlog.md` (renumbering) and
+3. **Rebase** on the current `origin/main`. Conflicts in a backlog (renumbering) and
    `docs/history/index.md` are mechanical; other conflicts follow both plans' intent, and one neither plan
    settles is a stop condition (release the lock first).
 4. **Set the version**, if this wave releases a package: the next version after the newest on the rebased
@@ -228,7 +235,10 @@ Commit messages follow `instructions.md`'s "Commit messages", passed with `-m`, 
 7. **After the merge:** remove the wave's `pending:` tags from its eval items (dataset lock, pull, edit,
    push, unlock); satisfy the holds that wait on this wave; release the lock; remove the worktree and
    delete the branch locally and on origin; delete the plan entry and the notices the plan names as
-   handled (`board.py rm`). A server-side rebase gives the commits new ids, so `git branch -d` may
+   handled (`board.py rm`); file the wave's findings in its topic's inbox (`board.py file finding`, see
+   [board.md](board.md)'s "The inbox"), one per thing its result means for later work, and name their
+   titles in the report's `For planning:`. In an interactive wave, a follow-up the user decided in this
+   session goes into the topic's backlog instead, and nothing is filed. A server-side rebase gives the commits new ids, so `git branch -d` may
    refuse: confirm the change is on `origin/main`, then use `git branch -D`. Last, run
    `sync_main.py <repo path>` so the main checkout carries the change; a `not synced` line goes into
    the report.
@@ -236,14 +246,16 @@ Commit messages follow `instructions.md`'s "Commit messages", passed with `-m`, 
 ## 8. Report
 
 Return the report in [report.md](report.md) and put the whole of it into the PR description. An
-interactive wave shows only its head in chat (status, question, `Decide:`, `Be aware:`, `Done:`, PR link)
+interactive wave shows only its head in chat (status, question, `Decide:`, `Be aware:`, `For planning:`,
+`Done:`, PR link)
 and then suggests `/clear`.
 
 ## Stop conditions
 
 Stop with `blocked` and one stated question when two parts of the plan contradict each other or a case
 cannot be tested as written; a frozen test looks wrong in a way the case does not settle; a dependency the
-plan does not name is needed; the change needs work in another repo (also file a `request` there); a check
+plan does not name is needed; the change needs work in another repo (also file a `request` there, and
+name it in one line of the report); a plan entry has no `topic` in a repo with topics; a check
 still fails after the escalation one tier up; a rebase conflict neither plan settles; or an action with
 outside effects the plan does not name (a release, deleting data, a shared setting). Never lower a
 threshold, skip hooks (`--no-verify`), force-push `main`, or touch another wave's worktree.

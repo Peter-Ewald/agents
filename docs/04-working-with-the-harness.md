@@ -11,7 +11,7 @@ back to you only with questions and a report.
 
 | Chat | Started with | What happens there |
 |---|---|---|
-| Planning chat | A session started in `~/Projects`, the one window over all repos | Discuss, research and curate `backlog.md` in normal mode. When you are ready to lock in one change ("let's plan wave 12"), the agent enters plan mode, writes the plan and revises it on your feedback. On approval the plan is filed on the [coordination board](05-parallel-waves.md) as `ready` and the chat moves on to the next topic. "Run wave 12 interactively" keeps that wave in the same session instead: it runs in its own worktree and asks you its questions directly. |
+| Planning chat | A session started in `~/Projects`, the one window over all repos | Discuss, research and curate the topic's backlog (`backlog.md`, or the topic's file in a repo with topics) in normal mode. Each topic has its own planning session, which raises that topic's inbox first. When you are ready to lock in one change ("let's plan wave 12"), the agent enters plan mode, writes the plan and revises it on your feedback. On approval the plan is filed on the [coordination board](05-parallel-waves.md) as `ready` and the chat moves on to the next topic. "Run wave 12 interactively" keeps that wave in the same session instead: it runs in its own worktree and asks you its questions directly. |
 | Coordinator chat | `cd ~/Projects && claude --name coordinator`, then `/coordinate` | The one long-lived session that starts `ready` waves as background wave runners (at most four at once), asks you a blocked wave's question in a dialog of its own, with a desktop notification, so you can answer without opening the code, wakes parked waves once the wave they wait for has merged, and answers "what is running" from the board. |
 
 ```mermaid
@@ -54,7 +54,7 @@ graph TD
   W3 -->|"merge hold still open"| C3
   C3 --> W3
   W3 -->|"merged, report in the PR"| H4
-  H4 -->|"next topic"| H1
+  H4 -->|"next subject"| H1
 
   style P1 fill:#55aa77,stroke:#55aa77,stroke-width:2px
   style H2 fill:#5588cc,stroke:#5588cc,stroke-width:2px
@@ -77,10 +77,10 @@ when the plan cannot be carried out as written, rather than deciding for itself.
 "keep planning with feedback" as often as needed. **Green** marks a skill genuinely invoked at that step.
 Waves are described in [`05-parallel-waves.md`](05-parallel-waves.md).
 
-After a wave merges, three things are normal: go back to discussing or curating the backlog, plan the next
+After a wave merges, three things are normal: go back to discussing or curating the topic's backlog, plan the next
 wave, or, once several waves have landed, reach for `ruff-cleanup`. That one is scoped to a whole PR diff
 rather than any single wave, to mop up whatever survived the per-edit `ruff-autofix` hook; if it makes
-changes, they land as their own commit. Suggest `/clear` after a wave or when switching topic: `backlog.md`,
+changes, they land as their own commit. What a merged wave's result means for later work reaches the topic's inbox as a `finding`, and the report's `For planning:` field names it; the next planning session on that topic raises it. Suggest `/clear` after a wave or when switching subject: the topic's backlog,
 `docs/history/` and the code carry everything across sessions.
 
 ## Two ways a skill activates

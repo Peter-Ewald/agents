@@ -42,7 +42,7 @@ Every tool call re-sends the whole conversation, so cost grows with context size
   fix; a deck the user maintains that the agent edited gets only the changed slides; a deck the user
   edits in PowerPoint gets no check. The main session acts on the defect list the agent returns.
 - **One session per piece of work.** After a wave commits, or when switching topic, suggest `/clear`:
-  `backlog.md`, `docs/history/`, and the code carry everything across sessions.
+  the topic's backlog, `docs/history/`, and the code carry everything across sessions.
 
 ## Skill freshness
 
@@ -79,7 +79,7 @@ reason, rather than waiting for a wave that will never reach its Documentation u
 
 Pass commit messages via `-m "…"` directly — no HEREDOC in the `git commit` invocation, and no `Co-Authored-By` trailer. (Both diverge from Claude Code's own default git behavior, which uses a HEREDOC and adds a trailer.) Inside a wave the wave agent commits, pushes and integrates on its own once the done check passes; the plan approval is the OK. Outside a wave, draft the message in chat and run `git commit` only after I say OK.
 
-Backlog curation I ask for (edits to `backlog.md` only) needs no separate OK: commit it and integrate it the repo's way. That means a push where the repo integrates by push, or a pull request the agent opens and completes itself where `main` needs one. For a pull request: commit on a branch in the main checkout, complete the pull request, switch back to `main`, delete the branch, and run `~/Projects/agents/.claude/scripts/sync_main.py <repo path>` so `main` carries the change. The coordinator never reads a backlog, so such an edit needs no message on the board; it only removes a board `request` it turns into a backlog entry (see the `wave` skill's `board.md`).
+Backlog curation I ask for (edits to a topic's backlog only: `backlog.md`, or the topic's backlog file in a repo with topics) needs no separate OK: commit it and integrate it the repo's way. That means a push where the repo integrates by push, or a pull request the agent opens and completes itself where `main` needs one. For a pull request: commit on a branch in the main checkout, complete the pull request, switch back to `main`, delete the branch, and run `~/Projects/agents/.claude/scripts/sync_main.py <repo path>` so `main` carries the change. The coordinator never reads a backlog, so such an edit needs no message on the board; it only removes a board `request` it turns into a backlog entry (see the `wave` skill's `board.md`).
 
 Keep the session's working directory where it is. Run a command in another folder with `git -C <dir>`, absolute paths, a tool's own option (`uv --directory <dir> run …`) or a subshell `( cd <dir> && … )`, never a bare `cd <dir> && …`: in the main session a top-level `cd` carries over to every later command, and path-scoped skills (`doc-conventions`) only match files under the working directory. The `keep-working-directory.py` hook blocks such a `cd`, except back to the session's start folder or into the root of a wave worktree, where the `wave` skill moves on purpose.
 

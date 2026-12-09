@@ -4,6 +4,7 @@ One line per concluded plan, newest first. See `instructions.md`, *Plan history*
 
 | Date | Topic | Outcome | Detail |
 |---|---|---|---|
+| 2026-12-09 | Topics per line of work: a backlog, an inbox and a planning session per topic; findings | completed | [2026-12-09-topics-per-line-of-work.md](2026-12-09-topics-per-line-of-work.md) |
 | 2026-12-09 | Messages to the user have fixed sections | completed | [2026-12-09-messages-to-the-user.md](2026-12-09-messages-to-the-user.md) |
 | 2026-12-04 | The harness runs on Windows | completed | [2026-12-04-harness-runs-on-windows.md](2026-12-04-harness-runs-on-windows.md) |
 | 2026-11-26 | An SDK release checks the projects' declared version ranges | completed | [2026-11-26-release-checks-declared-ranges.md](2026-11-26-release-checks-declared-ranges.md) |

@@ -7,7 +7,7 @@ distinguishes a skill from a subagent.
 
 [`../.claude/skills/wave/SKILL.md`](../.claude/skills/wave/SKILL.md)
 
-Drives a wave from `backlog.md`'s Next Up tier through the phases of `instructions.md`'s Implementation
+Drives a wave from the Next Up tier of its topic's backlog through the phases of `instructions.md`'s Implementation
 Waves section: Plan, Specify, Implement, Documentation upkeep, Verification, Done check, Integrate, Report.
 Every wave runs in its own worktree on a branch `wave-<NN>-<slug>`, created by
 `new-wave-worktree.sh` from the current `origin/main`.
@@ -24,7 +24,7 @@ plan mode with you. A batch wave is then filed on the board as `ready` and the c
 you its questions directly. Both follow the same phases and neither asks for approval before a commit,
 push or pull request: the done check replaces it.
 
-**Plan.** Checks `docs/history/index.md` for prior plans on a related topic, writes the session plan with
+**Plan.** Checks `docs/history/index.md` for prior plans on a related subject, writes the session plan with
 acceptance cases (one row per behaviour: given, when, then, checked by), a sub-task table (owned files,
 dependencies, acceptance check, `Runs as` tier) and the board fields (holds, exclusive resources, approved
 new dependencies, `integration`), and checks it against `design-conventions`. On approval the plan is filed
@@ -37,7 +37,7 @@ frozen. Eval items go to the dev dataset tagged `pending:<repo>/<wave key>` and 
 **Implement.** The wave agent briefs one `implementer-<tier>` per sub-task and reviews every diff itself.
 A correction or a `blocked` report moves the sub-task one tier up, once.
 
-**Documentation upkeep.** Scoped to what the wave made wrong: the wave's `backlog.md` section, false
+**Documentation upkeep.** Scoped to what the wave made wrong: the wave's section in its topic's backlog, false
 claims in docs, the archived plan in `docs/history/`. A wave never runs a documentation sweep; that is a
 sweep wave (see `doc-sweep`).
 
@@ -49,7 +49,7 @@ changelog), each needing evidence; a failing row sends the wave back to Implemen
 re-verifies and lands the wave by rebase and fast-forward: a pull request for `integration: pr`, a direct
 push of `main` for `integration: push`. Afterwards it removes its `pending:` tags (under the dataset lock),
 satisfies the holds waiting on it, releases the lock and deletes the worktree and branch. The report goes
-into the pull request description. See [`05-parallel-waves.md`](05-parallel-waves.md) for the board,
+into the pull request description; what the result means for later work the wave files as `finding` entries in its topic's inbox, and its `For planning:` field names them. See [`05-parallel-waves.md`](05-parallel-waves.md) for the board,
 holds, parking and the coordinator.
 
 At each phase transition the skill overwrites `/tmp/claude-wave-phase-${CLAUDE_SESSION_ID}`, which the

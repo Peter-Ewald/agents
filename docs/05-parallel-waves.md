@@ -23,8 +23,8 @@ explains how the pieces fit and why.
 
 | Chat | What happens there |
 |---|---|
-| **Planning chat** | Started in `~/Projects`. You and the planning agent turn backlog entries into plans in plan mode. Each approved plan names its acceptance cases, exit criteria and dependencies, and is filed on the coordination board as `ready` |
-| **Coordinator chat** | Also started in `~/Projects`. The coordinator starts `ready` waves in the background, each in its own worktree, and shows which wave runs, waits or is blocked. A wave's question arrives here as a dialog of its own, with a desktop notification, and you answer it there. Until you do, it heads every coordinator message, and the statusline of every session shows the blocked wave |
+| **Planning session**, one per topic | Started in `~/Projects` or in the repo. You and the planning agent raise the topic's inbox, curate the topic's backlog and turn its entries into plans in plan mode. Each approved plan names its acceptance cases, exit criteria and dependencies, and is filed on the coordination board as `ready`. It tells you what a result means, follow-ups and the next wave, never running state |
+| **Coordinator chat** | Also started in `~/Projects`. The coordinator starts `ready` waves in the background, each in its own worktree, and shows which wave runs, waits or is blocked. A wave's question arrives here as a dialog of its own, with a desktop notification, and you answer it there. Until you do, it heads every coordinator message, and the statusline of every session shows the blocked wave. It never reflects on a result or proposes a follow-up |
 
 **Batch waves are the default.** Once its plan is approved, a wave needs nobody until it has merged or is
 blocked. An **interactive wave** runs only when you ask for it ("run wave 12 interactively"): you then drive
@@ -34,7 +34,7 @@ run side by side.
 ```mermaid
 graph TD
   U1["You: approve plans"]
-  PL["Planning chat:<br/>plans and acceptance cases"]
+  PL["Planning session per topic:<br/>plans and acceptance cases"]
   B["Coordination board:<br/>plans, holds, locks"]
   K["Coordinator chat:<br/>starts waves, asks their questions"]
   U2["You: answer escalations"]
@@ -67,6 +67,8 @@ What you review:
 | Each commit, push and PR | The plan, before the wave starts |
 | The code | The plan's acceptance cases: the expected behaviour in words and data, which the tests are written from |
 | Messages scattered over sessions | The coordinator chat, and the wave report in each PR description |
+
+Who tells you what follows `instructions.md`'s "Who tells me what": the coordinator reports running state, and what a result means for a topic you hear from that topic's planning session.
 
 ## Wave lifecycle
 
@@ -182,7 +184,7 @@ a rebase conflict and judge a re-verification. The coordinator never merges. The
 | File every wave touches | Mitigation |
 |---|---|
 | `docs/history/index.md` | `merge=union` in `.git/info/attributes`, written by the worktree script, keeps both lines |
-| `backlog.md` | Resolved during the rebase; the Next Up renumbering is mechanical |
+| A topic's backlog | Resolved during the rebase; the Next Up renumbering is mechanical |
 | `CHANGELOG.md` | Only the releasing wave writes it, under `## [Unreleased]`; it sets the version at Integrate, under the lock. Others leave a `notice`, which the releasing wave deletes after its merge |
 
 ## A wave that waits for another
@@ -213,7 +215,7 @@ tier up.
 > Artifactory". On the board it is one small file that a hook enforces.
 
 The board, `~/.claude/coordination/`, holds the rules that must outlast a session: plans, holds,
-requests, notices and locks, one folder per repo, one file per entry, so parallel sessions never edit the
+findings, requests, notices and locks, one folder per repo, one file per entry, so parallel sessions never edit the
 same file. Entry formats and commands are in the `wave` skill's `board.md`; `board.py` reads and writes it.
 
 ```
@@ -242,8 +244,11 @@ graph TD
 
 The board stays clean through three rules: every entry has an owner who deletes it; every entry has an
 `expires` date, after which it is shown as stale, never dropped; and it holds only work in flight. A
-repo's requests and notices are its inbox: the coordinator leaves them to the agent working on that repo,
-which raises them with you and deletes them once handled (`instructions.md`, "A repo's inbox").
+repo's findings, requests and notices are its inbox, split by topic where the repo has a `## Topics`
+table (an entry carries `topic=<key>`): the coordinator leaves them to the planning session of that topic,
+which raises them with you and deletes them once handled (`instructions.md`, "The inbox of a repo or
+topic"). A `finding` is what a wave's result means for later work; the wave files it instead of
+proposing the follow-up itself.
 
 Three hooks keep sessions inside a repo in step with it (see [01-hooks.md](01-hooks.md)):
 `coordination-inject.py` shows the repo's entries at session start, `coordination-watch.py` reports a
@@ -280,8 +285,11 @@ made in between is reported on re-arm. It:
    their branches and wakes `waiting` ones.
 
 It never edits code, never merges, and holds little itself: each wave returns a short report, not its
-diffs, and the coordinator passes on only its head: one line per wave that went as planned, the full
-context for what needs you. Waves are named by what they do, with the number in brackets. Nesting is coordinator, `wave-runner`, implementer: two of the three subagent levels Claude Code
+diffs, and the coordinator passes on only its head: running state, a wave's question, what did not go as
+planned as the wave wrote it, effects across waves (a hold, an order that should change, a conflict) and
+a count of findings per planning session with their titles. It does not explain what a result means or
+propose follow-ups: that is the planning session's part. `board.py for-user` prints the one list of what
+waits for you: open questions, holds that wait on you and each inbox with its count. Waves are named by what they do, with the number in brackets. Nesting is coordinator, `wave-runner`, implementer: two of the three subagent levels Claude Code
 allows. A `wave-runner` starts outside its repo, so it creates its worktree with the script and reads the
 repo's `CLAUDE.md` as its first step.
 

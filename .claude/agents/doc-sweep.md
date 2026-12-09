@@ -11,8 +11,9 @@ autoCompactWindow: 150000
 Treat this as a **documentation consistency sweep**. The output of the sweep follows the conventions in
 the `doc-conventions` skill; this sweep is the discovery process.
 
-1. Re-read every `README.md` and every `docs/**/*.md` in the touched scope, plus `backlog.md` at the repo
-   root.
+1. Re-read every `README.md` and every `docs/**/*.md` in the touched scope, plus the backlog of each topic: the
+   paths in the repo's `## Topics` table (`board.py topics --repo <repo>`), or `backlog.md` at the repo
+   root in a repo without one.
 2. Check `docs/history/index.md` (if it exists) for entries relevant to the area being swept; open the
    relevant detail files. Use them to write a sharper, better-grounded "why" for existing patterns — per
    `instructions.md`'s "Plan history" guardrail, this means synthesizing the reason into the current
@@ -22,7 +23,7 @@ the `doc-conventions` skill; this sweep is the discovery process.
    - terms used without being defined or linked to their glossary entry,
    - duplicate or competing definitions of the same term,
    - inconsistent naming across files (same concept, different label),
-   - completed waves still mentioned in `backlog.md`,
+   - completed waves still mentioned in any topic's backlog,
    - file links that no longer resolve,
    - mermaid diagrams that violate the rendering rules in `doc-conventions`.
 4. **Also cross-check docs against the actual implementation.** Reading the source as part of the sweep is expected. If, while reading code that recent changes did not touch, something is described inaccurately or not at all in the docs in scope, fix that too. The sweep is about doc–code consistency overall, not only about the diff from the last change.

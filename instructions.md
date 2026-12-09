@@ -6,7 +6,7 @@ Shared conventions for all AI coding assistants. Tool-specific adapters (`CLAUDE
 
 # Working Mode
 
-- Default mode is normal conversation: discuss, research, and curate `backlog.md` freely — adding, reordering, and reprioritizing entries directly, no permission boundary needed, since a backlog entry stays high-level by design (see "Backlog tiers") rather than a concrete session plan. Enter plan mode specifically when you're ready to lock in a concrete implementation approach for one specific change — "let's plan X," "let's start wave N," or an equivalent explicit signal — not for general discussion. Once entered, stay in plan mode only as long as *that specific plan* is being finalized; if discussion has already converged in normal mode first, this should be a short closing step, not a restart of the whole conversation. Only exit on an explicit go-ahead in the same conversation. Plan mode's own approval step ("keep planning with feedback" vs. approve and proceed) is the gate; no separate confirmation ritual is needed on top of it. For changes too small to warrant planning (a typo, an obvious one-line fix, a narrowly and explicitly specified instruction), skip plan mode and just make the change.
+- Default mode is normal conversation: discuss, research, and curate the backlog freely — adding, reordering, and reprioritizing entries directly, no permission boundary needed, since a backlog entry stays high-level by design (see "Backlog tiers") rather than a concrete session plan. Enter plan mode specifically when you're ready to lock in a concrete implementation approach for one specific change — "let's plan X," "let's start wave N," or an equivalent explicit signal — not for general discussion. Once entered, stay in plan mode only as long as *that specific plan* is being finalized; if discussion has already converged in normal mode first, this should be a short closing step, not a restart of the whole conversation. Only exit on an explicit go-ahead in the same conversation. Plan mode's own approval step ("keep planning with feedback" vs. approve and proceed) is the gate; no separate confirmation ritual is needed on top of it. For changes too small to warrant planning (a typo, an obvious one-line fix, a narrowly and explicitly specified instruction), skip plan mode and just make the change.
 - Do not preserve backward compatibility unless I explicitly ask for it. **Exception — published packages** (`semantic_tracing`, `semantic_evaluation`): these are distributed via Artifactory and installed by external clients; follow SemVer within the major version. Patch and minor releases must be backward compatible drop-in replacements. Breaking changes require a major-version bump and a CHANGELOG entry. "Public API" means any symbol exported from `__init__.py` and documented in `docs/`. Clients should declare `>=x.y.z,<{next_major}` (e.g. `>=0.2.2,<1`) so they receive updates automatically but are protected from breaking changes.
 - When changing code, comments, or documentation, **rewrite or remove** obsolete material instead of appending paragraphs that refer to earlier states. The final result should read as if it had been written this way from the start, not as an accumulation of edits.
 - In chat, address me directly and may use first person. In any committed file (code comment, `.md`, commit message), write for a future repo reader who has no access to this conversation — no "as we discussed", no "per your request".
@@ -16,7 +16,7 @@ Shared conventions for all AI coding assistants. Tool-specific adapters (`CLAUDE
 
 # Clarifying Questions (Both Directions)
 
-The same shape applies whether I am asking you for clarification, or you are asking me for guidance during planning, discussion, or while drafting `backlog.md` or the session plan:
+The same shape applies whether I am asking you for clarification, or you are asking me for guidance during planning, discussion, or while drafting a backlog entry or the session plan:
 
 - Explain the broader context first: the goal, the design principles in play, what the choice influences.
 - Define any term that could create different mental models.
@@ -94,6 +94,26 @@ Work that mixes kinds is reported by its main output: documentation upkeep in an
 housekeeping and goes unmentioned, while in a sweep wave the documents are the output. A wave plan
 follows the default for its kind and states a `Reporting level:` line only when it differs.
 
+## Who tells me what
+
+| Who | Tells me | Never |
+|---|---|---|
+| Coordinator | That a wave started, merged, is blocked or failed. A wave's question. What did not go as planned in a run (a failed or flaky run, a missed gate, a deviation), as the wave wrote it. Effects across waves and repos: a hold, an order that should change, a conflict. How many findings wait for which planning session, with their titles | Reflects on a result or proposes a follow-up |
+| Planning session, one per topic | What a result means for the topic, follow-ups, changes to the topic's backlog, the next wave | Reports running state |
+| Wave agent | Its own wave | |
+
+- **Findings go to the topic.** What a wave's result means for later work is a `finding` in its topic's
+  inbox, not a line under Decide or Be aware. In an interactive wave I may decide one on the spot; the
+  wave then writes the decision into the topic's backlog and files nothing.
+- **One list of what waits for me.** The coordinator, and only the coordinator, keeps it across all
+  sessions (`board.py for-user`): open questions, holds that wait on me, and each inbox with its count.
+- **The next waves of a topic.** Whenever a planning session says what comes next in its topic, it shows
+  the topic's Next Up waves as a table with these four columns, never as prose:
+
+  | Wave | What it does or makes possible | Batch or interactive | Waits for |
+  |---|---|---|---|
+  | 42 | HR staff export an answer with its citations to Word | Batch | Nothing |
+
 ## Manual steps
 
 When I have to do something by hand:
@@ -151,18 +171,52 @@ agents belong to its owning team and apply only to an agreed contribution.
 | A contribution to a context repository | The wave plan carries `Role: contribution, agreed with <team>`; for small work outside a wave, the user says so in chat | The change lands through a pull request (`integration: pr`) and follows the owning team's branch, pull request and code conventions. No file of this harness (`backlog.md`, `docs/history/`, `.claude/rules/`) is committed there; the plan and its archive stay in the active repository the work serves |
 | A lasting change of role | Edit the table above | Every later session |
 
-## A repo's inbox
+## Topics
 
-A repo's open `request` and `notice` entries on the coordination board are its **inbox**: work another
-repo asked for, and facts with steps for this one, such as a release to adopt or a change the next
-release's changelog must cover. The coordinator never acts on them; the agent whose session works on the
-repo does. `board.py` below is `~/Projects/agents/.claude/scripts/board.py`.
+A **topic** is a line of work inside a repo with its own backlog, its own inbox and its own planning
+session. A repo with one line of work is one topic and states nothing: its backlog is `backlog.md` at the
+root, and its inbox is the repo's.
 
-- **When.** The first time in a session that the work concerns a repo, before proposing that work, run
-  `board.py inbox --repo <repo>` and raise each entry with the user. The work concerns a repo when the
-  session runs inside it, when the user names it in a session opened on `~/Projects`, or when a plan
-  starts there. Once per repo per session; entries marked `STALE` (past their `expires` date) first.
-- **A request:** offer to turn it into a `backlog.md` entry (backlog curation, see *Backlog
+A repo with several lines of work lists them in its `CLAUDE.md`:
+
+```markdown
+## Topics
+
+| Topic | Name | Backlog |
+|---|---|---|
+| `project-green` | Project Green | `project_green/backlog.md` |
+| `legal-poc` | Legal proof of concept | `legal_poc/backlog.md` |
+```
+
+- **Topic** is the key used on the board (`topic=project-green`). **Name** is what messages say.
+- **Backlog** is the topic's backlog, relative to the repo root. A backlog exists only where a row
+  points, so such a repo has a root `backlog.md` only when a row names it. Every piece of work belongs to
+  one topic.
+- **Per repo, not per topic:** wave numbers, `docs/history/`, the integration lock and the board folder.
+- **A session works on one topic:** the one I name, or the one its plan entry carries. In a repo with
+  several topics, ask which one when I named none. A planning session reads its own topic's backlog and
+  inbox, and no other topic's.
+
+`board.py topics --repo <repo>` lists a repo's topics; it stops with an error when the table is broken.
+
+## The inbox of a repo or topic
+
+The open `finding`, `request` and `notice` entries on the coordination board are an **inbox**: what a
+merged wave's result means for later work, work another repo asked for, and facts with steps for this
+repo, such as a release to adopt or a change the next release's changelog must cover. In a repo with
+topics an entry names its topic and belongs to that topic's inbox; an entry without a topic is raised by
+every planning session of the repo. The coordinator never acts on them; the agent whose session works on
+the repo or topic does. `board.py` below is `~/Projects/agents/.claude/scripts/board.py`.
+
+- **When.** The first time in a session that the work concerns a topic, before proposing that work, run
+  `board.py inbox --repo <repo> --topic <key>` (without `--topic` in a repo that has no topics) and raise
+  each entry with the user. The work concerns a topic when the session runs inside its repo, when the user
+  names it in a session opened on `~/Projects`, or when a plan starts there. Once per topic per session;
+  entries marked `STALE` (past their `expires` date) first.
+- **A finding:** offer to turn it into a backlog entry or a change to one, or to drop it. A finding that
+  holds a choice is asked as a numbered decision (see *Decide*). Delete it once the backlog carries it or
+  it is dropped.
+- **A request:** offer to turn it into an entry in the topic's backlog (backlog curation, see *Backlog
   maintenance*). Once that entry is committed, delete the request.
 - **A notice:** offer to act on it, now or as part of the planned work, or to close it because it is done
   or no longer applies, saying why (for example "already pins `>=4.5.0`"). Delete it once acted on or
@@ -172,6 +226,11 @@ repo does. `board.py` below is `~/Projects/agents/.claude/scripts/board.py`.
 
 Delete an entry with `board.py rm <repo>/<name>`. A wave that acts on a notice names it in its plan and
 deletes it after the merge.
+
+**Agents carry their own messages.** An agent that needs something from another repo's or topic's agent
+files it on the board itself, a `request` for work or a `notice` for a fact with steps, and tells me in
+one line that it did. I am asked to carry a message only when the recipient is a person or a repo another
+team owns; then the agent offers a draft.
 
 ---
 
@@ -186,7 +245,7 @@ Every wave runs through fixed phases in order:
 3. **Implement** — code, config, fixtures, until the frozen tests pass.
 4. **Documentation upkeep** — first-class part of the wave, not a follow-up, but scoped to what the wave actually changed rather than to `docs/` as a whole. See *Documentation update phase* below.
 5. **Verification** — run the test suites, the regression run for an LLM agent, and any smoke commands listed in the plan. Distinguish failures caused by this wave from pre-existing failures, and call the pre-existing ones out by name when reporting.
-6. **Done check** — every acceptance case passes, the frozen tests and eval items are unchanged (or each change is listed with its reason), verification passed, documentation upkeep, `backlog.md`, the plan archive and any `CHANGELOG.md` entry are done. A failing check sends the wave back to Implement.
+6. **Done check** — every acceptance case passes, the frozen tests and eval items are unchanged (or each change is listed with its reason), verification passed, documentation upkeep, the topic's backlog, the plan archive and any `CHANGELOG.md` entry are done. A failing check sends the wave back to Implement.
 7. **Integrate** — rebase on the current `main`, re-verify, and land the change with its commit message (see *Commit messages* below); then report. See *Worktrees and integration*.
 
 Mark a wave done only after the done check passes. Nobody approves the commit, push or PR separately: the plan approval and the done check together replace that.
@@ -215,15 +274,15 @@ Documentation and sweep waves have no acceptance cases; a refactor that keeps be
 
 | File | Lifetime | Purpose |
 |---|---|---|
-| `backlog.md` (repo root) | Persistent across sessions | The forward-looking backlog. Lists pending and in-progress waves. Updated regularly as work lands or priorities shift. The cross-session memory for what is left to do. |
-| Session plan (path varies by tool — see your tool's adapter file) | One conversation | The detailed playbook for the wave currently being implemented. Created right before implementation by picking the next priorities from `backlog.md` and expanding them into concrete steps. Archived to `docs/history/` when the wave concludes — see *Plan history* below — where the tool supports it; otherwise discarded when the conversation ends. |
+| The topic's backlog (`backlog.md` at the root, or the path in the repo's topics table) | Persistent across sessions | The forward-looking backlog. Lists pending and in-progress waves. Updated regularly as work lands or priorities shift. The cross-session memory for what is left to do. |
+| Session plan (path varies by tool — see your tool's adapter file) | One conversation | The detailed playbook for the wave currently being implemented. Created right before implementation by picking the next priorities from the topic's backlog and expanding them into concrete steps. Archived to `docs/history/` when the wave concludes — see *Plan history* below — where the tool supports it; otherwise discarded when the conversation ends. |
 | `docs/history/` (repo root) | Persistent across sessions | The backward-looking record of concluded plans — completed, dropped, or superseded. The cross-session memory for what was already tried and why. See *Plan history* below. |
 
-The session plan always derives from `backlog.md`. Never start implementing without it.
+The session plan always derives from the topic's backlog. Never start implementing without it.
 
 ## Backlog maintenance
 
-Every repository has a single **`backlog.md` at the repository root**, alongside the top-level `README.md`. It is a planning artifact, not documentation, which is why it lives at the root and not under `docs/`. Other planning-shaped top-level files (executive summaries, programme plans) live next to it for the same reason.
+Every topic has one backlog (see *Topics*): **`backlog.md` at the repository root**, alongside the top-level `README.md`, in a repo without topics; the path in the topics table otherwise. It is a planning artifact, not documentation, which is why it lives outside `docs/`. Other planning-shaped top-level files (executive summaries, programme plans) live next to it for the same reason.
 
 The backlog is strictly forward-looking:
 
@@ -234,11 +293,11 @@ The backlog is strictly forward-looking:
 
 Read this way, the backlog always answers one question: *what is left to do?* `docs/history/` (below) answers the complementary question: *what was already tried, and why did it end up this way?*
 
-**Write entries with enough detail to stand alone.** When a wave or topic is added — freshly from discussion, or promoted from another tier — capture the reasoning behind it in the entry itself: the motivation, constraints, and dependencies developed in conversation, not a compressed title. A `/compact` or a fresh session has only the backlog to reconstruct the idea from; anything that stayed in chat and never made it into the entry is gone. This applies even to a Next Up row — pair it with enough surrounding detail that the entry alone, with no conversation context, explains why it's worth doing and what shape it should take.
+**Write entries with enough detail to stand alone.** When a wave or idea is added — freshly from discussion, or promoted from another tier — capture the reasoning behind it in the entry itself: the motivation, constraints, and dependencies developed in conversation, not a compressed title. A `/compact` or a fresh session has only the backlog to reconstruct the idea from; anything that stayed in chat and never made it into the entry is gone. This applies even to a Next Up row — pair it with enough surrounding detail that the entry alone, with no conversation context, explains why it's worth doing and what shape it should take.
 
 ### Backlog tiers
 
-`backlog.md` groups pending work into three tiers, ordered by descending certainty and immediacy:
+A backlog groups pending work into three tiers, ordered by descending certainty and immediacy:
 
 - **Next Up** — ordered, will land soon (today/this week/this month). The processing-order table lives
   here, and only here.
@@ -271,7 +330,7 @@ horizon implies — don't dump the whole file by default:
 | "what's next", "what should we work on", "what's queued" | Next Up only |
 | "what's in the backlog" (bare, no qualifier) | Next Up + Planned |
 | "what's deferred", "later considerations", "any ideas for later" | Later Considerations only |
-| "show me the whole backlog", or reading `backlog.md` directly | all three tiers, verbatim |
+| "show me the whole backlog", or reading the backlog file directly | all three tiers, verbatim |
 
 ## Plan history
 
@@ -315,7 +374,7 @@ Every wave includes documentation upkeep. Not optional, not a follow-up task —
 
 - **README files** in every folder the wave touched, rewritten so they read as if the new shape was the original shape.
 - **Individual claims in `docs/*.md`** that this wave falsified — the specific statements, not the documents around them. Never append "as of wave N…" paragraphs.
-- **`backlog.md`** — remove the completed wave's section entirely. If the wave revealed something that conflicts with or changes the shape of other pending waves, also update *those* sections so the backlog stays accurate. If the right update is unclear or large, raise it in chat after the wave instead of guessing.
+- **The topic's backlog** — remove the completed wave's section entirely. If the wave revealed something that conflicts with or changes the shape of other pending waves, also update *those* sections so the backlog stays accurate. An update that is unclear or large is filed as a `finding` in the topic's inbox (see *The inbox of a repo or topic*), not guessed.
 - **`docs/history/`** — archive this wave's session plan (see *Plan history* above) and append its line to
   `docs/history/index.md`. A dropped plan is archived earlier, in the Plan phase, not here — see *Plan
   history* for why.
