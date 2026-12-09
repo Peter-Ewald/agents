@@ -771,8 +771,9 @@ def test_keep_dir_ignores_subagents():
 # --------------------------------------------------------------------------- inbox
 
 INBOX_POINTER = (
-    "Requests and notices are the repo's inbox: raise them per instructions.md "
-    "§ \"A repo's inbox\" once the session's work concerns that repo."
+    "Findings, requests and notices are the inbox of a repo or of one of its topics: raise "
+    'them per instructions.md § "The inbox of a repo or topic" once the session\'s work '
+    "concerns it."
 )
 
 
@@ -941,6 +942,341 @@ def test_inject_no_pointer_line_without_inbox(env):
     context = _inject_context(env, env.tmp)
     assert f"{REPO}/p1" in context, context
     assert "inbox" not in context, context
+
+
+# --------------------------------------------------------------------------- topics
+
+TOPICS_TABLE = """# Repo_X
+
+Some text before the table.
+
+## Topics
+
+| Topic | Name | Backlog |
+|---|---|---|
+| `alpha` | Alpha work | `alpha/backlog.md` |
+| `beta` | Beta work | `beta/backlog.md` |
+
+## Next section
+"""
+
+
+def _write_topics(env, text=TOPICS_TABLE, repo=REPO):
+    """Write TEXT as the CLAUDE.md of REPO under CLAUDE_PROJECTS_DIR (env.tmp)."""
+    folder = os.path.join(env.tmp, repo)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "CLAUDE.md"), "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def _broken_table(row_lines):
+    rows = "".join(line + "\n" for line in row_lines)
+    return (
+        "# Repo_X\n\n## Topics\n\n| Topic | Name | Backlog |\n|---|---|---|\n"
+        f"{rows}\n## Next section\n"
+    )
+
+
+def _entry_path(env, repo, name):
+    return os.path.join(env.board, repo, f"{name}.md")
+
+
+def _file_topic_board(env):
+    """Repo_X: inbox of 2 alpha (a finding, a notice), 1 beta (a request), 1 without topic
+    (a notice), plus a ready plan with topic alpha and an open hold on somebody;
+    Repo_Y: 1 notice. Returns the filing results; tests check them after their own
+    assertion, so a missing feature fails on the behaviour under test first."""
+    return [
+        env.board_cli(
+            "file", "finding", "f-alpha", "--repo", REPO, "topic=alpha",
+            f"from={REPO} / wave-12", "text=Revert flag X",
+        ),
+        env.board_cli(
+            "file", "notice", "n-alpha", "--repo", REPO, "topic=alpha",
+            "text=alpha notice",
+        ),
+        env.board_cli(
+            "file", "request", "r-beta", "--repo", REPO, "topic=beta",
+            f"from={OTHER_REPO} / wave-3", "need=a beta review",
+        ),
+        env.board_cli("file", "notice", "n-none", "--repo", REPO, "text=plain notice"),
+        env.board_cli(
+            "file", "plan", "plan-alpha", "--repo", REPO, "topic=alpha", "status=ready",
+        ),
+        env.board_cli(
+            "file", "hold", "hold-a", "--repo", REPO,
+            f"waiting={REPO} / wave-12", "on=somebody", "blocks=start", "status=open",
+        ),
+        env.board_cli(
+            "file", "notice", "notice-y", "--repo", OTHER_REPO, "text=y notice",
+        ),
+    ]  # fmt: skip
+
+
+def _assert_filed(results):
+    for result in results:
+        assert result.returncode == 0, f"filing failed: {result.stderr}"
+
+
+@with_env
+def test_topics_command_lists_declared_topics(env):
+    # AC1
+    _write_topics(env)
+    result = env.board_cli("topics", "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        "alpha\tAlpha work\talpha/backlog.md",
+        "beta\tBeta work\tbeta/backlog.md",
+    ], repr(result.stdout)
+    # Repo_Y without a CLAUDE.md, then with one that has no ## Topics heading.
+    missing = env.board_cli("topics", "--repo", OTHER_REPO)
+    assert missing.returncode == 0 and missing.stdout == "", (
+        missing.returncode,
+        missing.stdout,
+        missing.stderr,
+    )
+    _write_topics(env, "# Repo_Y\n\n## Other\n\nNo topics here.\n", repo=OTHER_REPO)
+    headless = env.board_cli("topics", "--repo", OTHER_REPO)
+    assert headless.returncode == 0 and headless.stdout == "", (
+        headless.returncode,
+        headless.stdout,
+        headless.stderr,
+    )
+
+
+@with_env
+def test_topics_command_names_broken_table(env):
+    # AC2
+    cases = {
+        "bad key": (
+            _broken_table(
+                ["| `alpha` | Alpha work | `alpha/backlog.md` |",
+                 "| `Alpha Beta` | Mixed | `ab/backlog.md` |"]
+            ),
+            "Alpha Beta",
+        ),
+        "no row": (_broken_table([]), None),
+        "duplicate key": (
+            _broken_table(
+                ["| `alpha` | Alpha work | `alpha/backlog.md` |",
+                 "| `alpha` | Alpha again | `alpha2/backlog.md` |"]
+            ),
+            "Alpha again",
+        ),
+    }  # fmt: skip
+    for label, (text, row_text) in cases.items():
+        _write_topics(env, text)
+        result = env.board_cli("topics", "--repo", REPO)
+        message = result.stdout + result.stderr
+        assert result.returncode == 1, (label, result.returncode, message)
+        assert "CLAUDE.md" in message, (label, message)
+        if row_text is not None:
+            assert row_text in message, (label, message)
+
+
+@with_env
+def test_unknown_topic_refused_on_file_and_set(env):
+    # AC3
+    _write_topics(env)
+    filed = env.board_cli(
+        "file", "notice", "n1", "--repo", REPO, "topic=gamma", "text=x"
+    )
+    assert filed.returncode == 1, (filed.returncode, filed.stdout, filed.stderr)
+    assert f"unknown topic 'gamma' for {REPO}; declared: alpha, beta" in filed.stderr, (
+        filed.stderr
+    )
+    assert not os.path.exists(_entry_path(env, REPO, "n1")), "refused entry was written"
+    existing = env.board_cli(
+        "file", "notice", "n2", "--repo", REPO, "topic=alpha", "text=x"
+    )
+    assert existing.returncode == 0, existing.stderr
+    with open(_entry_path(env, REPO, "n2"), encoding="utf-8") as handle:
+        before = handle.read()
+    changed = env.board_cli("set", f"{REPO}/n2", "topic=gamma")
+    assert changed.returncode == 1, (changed.returncode, changed.stdout, changed.stderr)
+    assert (
+        f"unknown topic 'gamma' for {REPO}; declared: alpha, beta" in changed.stderr
+    ), changed.stderr
+    with open(_entry_path(env, REPO, "n2"), encoding="utf-8") as handle:
+        assert handle.read() == before, "refused set changed the entry"
+
+
+@with_env
+def test_topic_refused_in_repo_without_topics(env):
+    # AC4
+    _write_topics(env)
+    result = env.board_cli(
+        "file", "notice", "n1", "--repo", OTHER_REPO, "topic=alpha", "text=x"
+    )
+    assert result.returncode == 1, (result.returncode, result.stdout, result.stderr)
+    assert f"{OTHER_REPO} declares no topics in CLAUDE.md" in result.stderr, (
+        result.stderr
+    )
+    assert not os.path.exists(_entry_path(env, OTHER_REPO, "n1")), (
+        "refused entry was written"
+    )
+
+
+@with_env
+def test_finding_is_an_inbox_entry(env):
+    # AC5
+    _write_topics(env)
+    filed = env.board_cli(
+        "file", "finding", "f1", "--repo", REPO, "topic=alpha",
+        f"from={REPO} / wave-12", "text=Revert flag X",
+    )  # fmt: skip
+    assert filed.returncode == 0, filed.stderr
+    inbox = env.board_cli("inbox", "--repo", REPO)
+    assert inbox.returncode == 0, inbox.stderr
+    assert inbox.stdout.splitlines() == [
+        f"{REPO}/f1  kind=finding  status=-  topic=alpha  from {REPO} / wave-12: Revert flag X"
+    ], repr(inbox.stdout)
+
+
+@with_env
+def test_plan_and_finding_need_topic_where_topics_exist(env):
+    # AC6
+    _write_topics(env)
+    for kind, pairs in (
+        ("plan", ["status=ready"]),
+        ("finding", [f"from={REPO} / wave-12", "text=x"]),
+    ):
+        result = env.board_cli("file", kind, f"{kind}-1", "--repo", REPO, *pairs)
+        assert result.returncode == 1, (kind, result.returncode, result.stderr)
+        assert (
+            f"{kind} needs topic=<key> in {REPO}; declared: alpha, beta"
+            in result.stderr
+        ), (kind, result.stderr)
+        assert not os.path.exists(_entry_path(env, REPO, f"{kind}-1")), (
+            f"refused {kind} written"
+        )
+        other = env.board_cli("file", kind, f"{kind}-1", "--repo", OTHER_REPO, *pairs)
+        assert other.returncode == 0, (kind, other.stderr)
+        assert os.path.exists(_entry_path(env, OTHER_REPO, f"{kind}-1"))
+
+
+@with_env
+def test_inbox_filters_by_topic(env):
+    # AC7
+    _write_topics(env)
+    filed = _file_topic_board(env)
+    every = env.board_cli("inbox", "--repo", REPO)
+    assert every.returncode == 0, every.stderr
+    filtered = env.board_cli("inbox", "--repo", REPO, "--topic", "alpha")
+    assert filtered.returncode == 0, (filtered.returncode, filtered.stderr)
+    _assert_filed(filed)
+    expected = [
+        line for line in every.stdout.splitlines()
+        if line.split()[0] in (f"{REPO}/f-alpha", f"{REPO}/n-alpha", f"{REPO}/n-none")
+    ]  # fmt: skip
+    assert len(expected) == 3, every.stdout
+    assert filtered.stdout.splitlines() == expected, filtered.stdout
+    assert "r-beta" not in filtered.stdout and "plan-alpha" not in filtered.stdout
+
+
+@with_env
+def test_inbox_refuses_wrong_topic_filter(env):
+    # AC8
+    _write_topics(env)
+    no_repo = env.board_cli("inbox", "--topic", "alpha")
+    assert no_repo.returncode == 1, (no_repo.returncode, no_repo.stderr)
+    unknown = env.board_cli("inbox", "--repo", REPO, "--topic", "gamma")
+    assert unknown.returncode == 1, (unknown.returncode, unknown.stderr)
+
+
+@with_env
+def test_statusline_counts_inbox_per_topic(env):
+    # AC9
+    _write_topics(env)
+    filed = _file_topic_board(env)
+    shown = _statusline(env, {})
+    assert shown == (
+        f"inbox: {REPO} 4 (alpha 2, beta 1, no topic 1), {OTHER_REPO} 1"
+    ), repr(shown)
+    _assert_filed(filed)
+
+
+def _context_block(context, repo):
+    """The lines of REPO's block in the injected context, heading excluded."""
+    blocks = context.split("\n\n")
+    heading = f"Coordination board for {repo}:"
+    found = [b for b in blocks if b.startswith(heading)]
+    assert len(found) == 1, f"no single block for {repo} in:\n{context}"
+    return found[0].splitlines()[1:]
+
+
+@with_env
+def test_inject_shows_inbox_by_topic(env):
+    # AC10
+    _write_topics(env)
+    filed = _file_topic_board(env)
+    context = _inject_context(env, env.tmp)
+    own = _context_block(context, REPO)
+    assert own[-1] == "Inbox by topic: alpha 2, beta 1, no topic 1", context
+    for name, topic in (("f-alpha", "alpha"), ("n-alpha", "alpha"),
+                        ("r-beta", "beta"), ("plan-alpha", "alpha")):  # fmt: skip
+        assert f"  topic={topic}  " in _context_line(context, f"{REPO}/{name}"), context
+    assert "topic=" not in _context_line(context, f"{REPO}/n-none"), context
+    other = _context_block(context, OTHER_REPO)
+    assert not any(line.startswith("Inbox by topic") for line in other), context
+    assert context.splitlines()[-1] == INBOX_POINTER, context
+    _assert_filed(filed)
+
+
+@with_env
+def test_for_user_lists_what_waits(env):
+    # AC11
+    _write_topics(env)
+    filed = _file_topic_board(env)
+    filed += [
+        env.board_cli(
+            "file", "plan", "plan-blocked", "--repo", REPO, "topic=beta", "status=blocked",
+        ),
+        env.board_cli(
+            "file", "hold", "hold-user", "--repo", REPO,
+            f"waiting={REPO} / wave-12", "on=user (platform admin)", "blocks=start",
+            "status=open", "condition=grant access",
+        ),
+    ]  # fmt: skip
+    result = env.board_cli("for-user")
+    assert result.returncode == 0, (result.returncode, result.stderr)
+    _assert_filed(filed)
+
+    def line_of(ref):
+        listed = env.board_cli("list").stdout.splitlines()
+        found = [line for line in listed if line.split()[0] == ref]
+        assert len(found) == 1, listed
+        return found[0]
+
+    inbox_x = env.board_cli("inbox", "--repo", REPO).stdout.splitlines()
+    inbox_y = env.board_cli("inbox", "--repo", OTHER_REPO).stdout.splitlines()
+    assert len(inbox_x) == 4 and len(inbox_y) == 1, (inbox_x, inbox_y)
+    lines = result.stdout.splitlines()
+    headings = ("Questions:", "Waiting on you:", "Inboxes:")
+    for line in lines:
+        if line in headings:
+            continue
+        assert line.strip() and line[0] in " \t", f"line not indented: {line!r}"
+    assert [line.strip() for line in lines] == [
+        "Questions:",
+        line_of(f"{REPO}/plan-blocked"),
+        "Waiting on you:",
+        line_of(f"{REPO}/hold-user"),
+        "Inboxes:",
+        f"{REPO} 4 (alpha 2, beta 1, no topic 1)",
+        *inbox_x,
+        f"{OTHER_REPO} 1",
+        *inbox_y,
+    ], result.stdout
+    assert "hold-a" not in result.stdout and "plan-alpha" not in result.stdout
+
+
+@with_env
+def test_for_user_on_empty_board(env):
+    # AC11 (empty board)
+    result = env.board_cli("for-user")
+    assert result.returncode == 0, (result.returncode, result.stderr)
+    assert result.stdout == "Nothing waits for the user.\n", repr(result.stdout)
 
 
 # --------------------------------------------------------------------------- sync main
