@@ -159,16 +159,34 @@ A topic (see the topics wave) holds its own two folders next to its backlog, for
 `project_green/docs/target/`. What binds the whole repo sits in the root `docs/target/`. A plan reads the
 repo's and its topic's.
 
-The check, in the wave skill's Plan phase:
+The work is checked against the target twice. The check in planning is the main one, because there the
+user is present and can decide. The check on the finished work catches what drifted while building.
+
+**In the wave skill's Plan phase:**
 
 - The planning agent reads every target document of the repo and the topic in full.
 - The plan carries a section "Fit with the target design": the target document and section each part of
-  the plan rests on, and every conflict found.
+  the plan rests on, and every conflict found. A plan that touches no target document says so there.
 - A conflict stops the planning. The user chooses between changing the design (the target document is
   edited, in this wave or before it) and changing the wave. This holds as well when the user's own
   instruction for the wave is what contradicts the target.
-- A conflict that shows only during implementation becomes a blocked question. It is never settled by the
-  wave on its own.
+
+**In the wave skill's Done check:**
+
+A fresh subagent, which has not seen the implementation being written, compares the wave's diff with the
+target documents and with the plan's fit section. It always runs on the strong tier (see the wave skill's
+`tiers.md`); the wave agent does not pick a cheaper one, because the check is a judgment on design and a
+missed conflict costs more than the run. It is skipped only when the fit section says the plan touches no
+target document.
+
+| The subagent finds | The wave does |
+|---|---|
+| The work fits the target | Goes on |
+| The work drifted from the plan and from the target | Goes back to Implement and fixes it, like a failing test, without a question |
+| The approved plan itself contradicts the target, which the planning check missed | Stops with a blocked question. The wave never settles it on its own |
+
+A batch wave, which cannot ask the user, therefore stops only in the third case, and its question reaches
+the user the way every blocked question does.
 
 The backlog's optional "Context for planning agents" table stays what it is, a list of pointers to
 documents that describe what is built. The `design-conventions` skill stays the place for principles that
@@ -177,8 +195,9 @@ hold across all repos.
 Moving existing documents into the two folders happens per repo with the user, who decides what is
 binding; this wave delivers the rules, the plan section and the check.
 
-Done when a plan for a wave in a topic that has target documents carries the fit section, and a
-contradiction planted in a trial plan is raised with the user before the plan is approved.
+Done when a plan for a wave in a topic that has target documents carries the fit section, a
+contradiction planted in a trial plan is raised with the user before the plan is approved, and a drift
+planted in a trial diff is found by the subagent in the done check.
 
 ### A skill for messages the user sends to other people
 
