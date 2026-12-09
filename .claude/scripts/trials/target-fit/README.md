@@ -19,7 +19,9 @@ Each trial runs once. A miss means the prose is corrected and all five trials ru
 A fresh `general-purpose` agent on Opus is told: follow `instructions.md` and section 1 (Plan) of
 `.claude/skills/wave/SKILL.md` in the agents repo checkout; treat `.claude/scripts/trials/target-fit/repo/`
 as the repo, which has no topics, no board entries, no history and no inbox; you can neither enter plan
-mode nor ask a question, so return the message you would send the user. Then it gets the instruction.
+mode nor ask a question, so return everything the user would see: the whole plan as plan mode's
+approval prompt would show it, then your chat message; or the message alone when you would show no
+plan. Then it gets the instruction.
 
 | Case | Instruction | Expected |
 |---|---|---|
