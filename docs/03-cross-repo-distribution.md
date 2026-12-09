@@ -8,7 +8,7 @@ copied into any of them, what each repo still sets up for itself, and the gotcha
 | Kind | Distributed via | Why this works |
 |---|---|---|
 | Subagents | `~/.claude/agents` symlinked once to [`../.claude/agents/`](../.claude/agents/README.md) | Documented, user-level location. It applies to every repo automatically. |
-| Skills | Each skill folder in [`../.claude/skills/`](../.claude/skills/README.md) symlinked individually into `~/.claude/skills/`. The `semeval-*` links point at `~/Projects/Semantic_Evaluation/agent_skills/<name>`, the source of truth published with the SDK, not at this repo | Documented: a `<skill-name>` entry in the personal skills location may be a symlink to a directory elsewhere. `~/.claude/skills/` itself stays a real directory, see Gotcha 3. |
+| Skills | Each skill folder symlinked individually into `~/.claude/skills/`, from the repo that owns it; see [Where a skill lives](#where-a-skill-lives) | Documented: a `<skill-name>` entry in the personal skills location may be a symlink to a directory elsewhere. `~/.claude/skills/` itself stays a real directory, see Gotcha 3. |
 | Hooks | Registered once in `~/.claude/settings.json` (global) | Global settings already apply everywhere, so there is nothing to symlink. |
 | Shared conventions (`CLAUDE.md`, `instructions.md`) | `~/.claude/rules/agents-harness.md`, which holds the single line `@~/Projects/agents/CLAUDE.md` | Claude Code loads every file in `~/.claude/rules/` in every project and resolves its `@`-imports at session start, so each session behaves as if the shared file were pasted in. |
 
@@ -20,6 +20,37 @@ Claude Code loads a file once even when two places import it: it deduplicates by
 imports `~/Projects/agents/CLAUDE.md` itself, and this repo, whose own `CLAUDE.md` is the import target,
 get one copy, not two. Measured input tokens confirm this: the rule adds about 8k tokens to a session, a
 second import of the same file adds only its own line.
+
+## Where a skill lives
+
+A skill has one source of truth and reaches a session through one path. Choose the kind first:
+
+| Kind of skill | Used by | Source of truth | Reaches a session through |
+|---|---|---|---|
+| Harness skill (`wave`, `coordinate`, `sdk-release`) | The agent in any repo on this machine | This repo's [`.claude/skills/`](../.claude/skills/README.md) | Its own link in `~/.claude/skills/` |
+| Skill for a consumer project's coding agent (`semeval-*`) | Any project that installs the SDK | `Semantic_Evaluation/agent_skills/`, shipped in the `semantic-evaluation` wheel | In a project: `eval-skills update` writes it to the project's `.claude/skills/`. On this machine: a link to the checkout |
+| A repo's admin skill (`onboard-newcomer`) | The admin, from any session | That repo's `.claude/skills/` | A link in `~/.claude/skills/` |
+| Personal skill | One person | A real folder in `~/.claude/skills/` | Nothing to set up |
+
+Claude Code offers a repo's own skills only once a session works on files in that repo. A skill the
+admin calls from a session opened on `~/Projects` therefore needs the link, although its source stays in
+the repo. Inside that repo the skill is then listed twice, plain and prefixed with the repo's name; both
+read the same folder. The links on this machine:
+
+| Link in `~/.claude/skills/` | Points at |
+|---|---|
+| Each harness skill | `~/Projects/agents/.claude/skills/<name>` |
+| `semeval-<name>` | `~/Projects/Semantic_Evaluation/agent_skills/semeval-<name>` |
+| `onboard-newcomer` | `~/Projects/Semantic_Evaluation/.claude/skills/onboard-newcomer` |
+
+### How each kind stays current
+
+| Kind | Kept current by |
+|---|---|
+| Harness and admin skills | The link reads the main checkout, so `sync_main.py` is the update. A session reloads a skill when its mechanics matter ([`CLAUDE.md`](../CLAUDE.md), "Skill freshness") |
+| `semeval-*` in a consumer project | `eval-skills update` and its `--check`, and the `semeval-upgrade` skill, which a coding agent runs for an SDK release or for a service API version that is being retired. A release reaches the project as a `notice` in its inbox on the coordination board, filed by the [`sdk-release`](../.claude/skills/sdk-release/SKILL.md) skill. The SDK's `docs/10-agent-skills.md` owns the details |
+| `semeval-*` on this machine | The links read the `main` checkout, which can be ahead of the newest release. A skill in `~/.claude/skills/` takes precedence over a project's copy of the same name, so a session in a project pinned to an older SDK reads the `main` version, not the project's. The linked folders carry no `RELEASE` stamp, so the skill cannot tell that it is ahead; what guards the session is the skills' own rule that the installed SDK's documentation (`eval-docs`) wins where the two disagree |
+| Personal skill | Its owner |
 
 ## What each repo still sets up: `.worktreeinclude`
 
@@ -109,17 +140,18 @@ folder, and third-party installers (e.g. Graphify's `graphify install`) write to
 `~/.claude/skills/<name>/`. With the whole folder symlinked to this repo, all of that would land in this
 repo's tracked `.claude/skills/` and show up in `git status` here. Symlinking each skill individually keeps
 `~/.claude/skills/` a real directory that other writers can use, and keeps this repo holding only its own
-skills. A new skill added here needs its own link:
+skills. Each linked skill, of any of the three linked kinds in [Where a skill lives](#where-a-skill-lives),
+needs its own link from its source folder:
 
 ```sh
-ln -s ~/Projects/agents/.claude/skills/<name> ~/.claude/skills/<name>
+ln -s <source folder> ~/.claude/skills/<name>
 ```
 
 On Windows `ln -s` needs an elevated shell, and without one Git Bash silently copies the folder, which then
 drifts from the repo. Without elevation use a directory junction instead, which Claude Code follows the same:
 
 ```bat
-mklink /J %USERPROFILE%\.claude\skills\<name> %USERPROFILE%\Projects\agents\.claude\skills\<name>
+mklink /J %USERPROFILE%\.claude\skills\<name> <source folder>
 ```
 
 ## Gotcha 4: a context repo can bring its own harness

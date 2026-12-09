@@ -4,6 +4,7 @@ One line per concluded plan, newest first. See `instructions.md`, *Plan history*
 
 | Date | Topic | Outcome | Detail |
 |---|---|---|---|
+| 2026-12-09 | Skill homes: where each kind of skill lives, how it stays current, the admin skill linked | completed | [2026-12-09-skill-homes.md](2026-12-09-skill-homes.md) |
 | 2026-12-09 | Topics per line of work: a backlog, an inbox and a planning session per topic; findings | completed | [2026-12-09-topics-per-line-of-work.md](2026-12-09-topics-per-line-of-work.md) |
 | 2026-12-09 | Messages to the user have fixed sections | completed | [2026-12-09-messages-to-the-user.md](2026-12-09-messages-to-the-user.md) |
 | 2026-12-04 | The harness runs on Windows | completed | [2026-12-04-harness-runs-on-windows.md](2026-12-04-harness-runs-on-windows.md) |

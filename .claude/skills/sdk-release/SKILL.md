@@ -35,6 +35,20 @@ Runs the SDK release sequence for `semantic_tracing` or `semantic_evaluation`. M
    published; fix the cause rather than skipping the test.
 3. Do not commit automatically — leave the staged files for the normal commit-proposal flow, so the
    commit message can be reviewed first like any other wave landing.
-4. After a successful release, check whether other repos in the workspace pin the released package (grep
-   their `pyproject.toml` / lockfiles for `semantic_tracing` or `semantic_evaluation`) and flag any that
-   are now behind the version just published — don't bump those repos automatically, just report them.
+4. After a successful release, find the other repos in `~/Projects` that depend on the released package
+   (grep their `pyproject.toml` and lock files for `semantic-tracing` or `semantic-evaluation`, with a
+   hyphen or an underscore) and whose pin or lock is below the version just published. Do not bump them:
+   file a `notice` in each
+   one's inbox on the coordination board, which the agent that next works on that repo raises with its
+   user (`instructions.md`, "The inbox of a repo or topic"). A notice without a `topic` reaches every
+   topic of the repo:
+
+   ```sh
+   board=~/Projects/agents/.claude/scripts/board.py
+   $board file notice <package>-<version>-released --repo "$($board repo <repo path>)" \
+     "text=<package> <version> is on Artifactory; the semeval-upgrade skill moves the project to it" \
+     expires=<four weeks from today>
+   ```
+
+   For a major release, add to `text` that the release has `To upgrade` steps. List the repos you filed a
+   notice in, and the ones you skipped because they already admit the new version.

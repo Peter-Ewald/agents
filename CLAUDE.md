@@ -10,9 +10,11 @@ Code-specific mechanics that extend or override it.
 ## Adding a skill, subagent, or hook
 
 This repo's content doesn't reach other repos by itself — see `docs/03-cross-repo-distribution.md` for
-the mechanism and its gotchas. A new skill needs its own symlink into `~/.claude/skills/`; subagents and
-hooks are already covered by the existing `~/.claude/agents` symlink and global `~/.claude/settings.json`
-registration, so only skills need this per-addition step.
+the mechanism and its gotchas. Subagents and hooks are already covered by the existing `~/.claude/agents`
+symlink and global `~/.claude/settings.json` registration. Skills are not: each one needs its own symlink
+into `~/.claude/skills/`, whether it is a harness skill from this repo, a `semeval-*` skill or a repo's
+admin skill (`onboard-newcomer`). The guide's "Where a skill lives" names each kind's source and how it
+stays current.
 
 ## Phase tracking
 
@@ -48,7 +50,8 @@ Every tool call re-sends the whole conversation, so cost grows with context size
 
 `doc-conventions` is `paths`-triggered — Claude Code reloads its full content automatically on every
 markdown read/edit, so it's structurally guaranteed fresh. Every other skill (`wave`, `coordinate`,
-`ruff-cleanup`, `sdk-release`, `design-conventions`, `langfuse-upgrade`, and the `semeval-*` skills) has no file-glob trigger — it's matched by
+`ruff-cleanup`, `sdk-release`, `design-conventions`, `langfuse-upgrade`, the `semeval-*` skills and
+`onboard-newcomer`) has no file-glob trigger — it's matched by
 natural language or invoked explicitly — and its content is NOT reinjected across context compaction the way
 `instructions.md`/`CLAUDE.md` are via `reinject-instructions.py`. A memory of having read one of these
 early in a long conversation is not the same as it actually being loaded now.

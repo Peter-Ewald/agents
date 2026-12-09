@@ -22,7 +22,7 @@ Without any file in the repo. The setup is per machine:
 |---|---|
 | Shared conventions | `~/.claude/rules/agents-harness.md` holds the single line `@~/Projects/agents/CLAUDE.md`. Claude Code loads it in every project and every worktree, so each session behaves as if `CLAUDE.md` and `instructions.md` were copied in |
 | Subagents | `~/.claude/agents` is symlinked to [`.claude/agents/`](.claude/README.md) |
-| Skills | Each skill is symlinked individually into `~/.claude/skills/`. The `semeval-*` skills link to `~/Projects/Semantic_Evaluation/agent_skills/` instead of this repo |
+| Skills | Each skill is symlinked individually into `~/.claude/skills/` from the repo that owns it: the harness skills from this repo, the `semeval-*` skills and the admin skill `onboard-newcomer` from `~/Projects/Semantic_Evaluation` |
 | Scripts | The `wave` skill calls `board.py`, `new-wave-worktree.sh` and `sync_main.py`, and the `deck-visual-check` agent calls `render_deck.py`, by absolute path from `~/Projects/agents/.claude/scripts/`; nothing is linked |
 | Hooks, statusline, subagent model, the scripts' allow rules and auto mode entries | Set once in `~/.claude/settings.json`; the ones waves need are listed in [`docs/05-parallel-waves.md`](docs/05-parallel-waves.md#the-global-settings-waves-need) |
 
