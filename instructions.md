@@ -156,7 +156,7 @@ window. A repository's role sets what an agent does there by default.
 
 | Role | Repositories | What an agent does there |
 |---|---|---|
-| Active | `Semantic_Evaluation`, `agents`, `Drainage-2.0` | Waves, backlog, coordination board |
+| Active | `Semantic_Evaluation`, `agents`, `Drainage-2.0`, `Checkmate` | Waves, backlog, coordination board |
 | Context | none | Read, `git fetch`, read other branches with `git show` or `git diff origin/<branch>` (switch the checkout only when asked). No commit, no push |
 | Later | none | Nothing until this table promotes it |
 | Ignored | none | Never read (denied in the global settings) |
