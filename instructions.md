@@ -29,47 +29,103 @@ A bare question without that scaffolding is rarely useful in either direction.
 
 # Talking to the User
 
-Applies to every chat message, the wave report's `For the user:` field, and everything the coordinator
-relays. Commit messages and the PR description keep their own detailed formats.
+Applies to every chat message, the head of the wave report and everything the coordinator relays. Commit
+messages and the PR description keep their own detailed formats.
 
-**Attention first, in plain words.** Under a heading 'Needs your attention', state clearly what needs a decision or could change my picture of the work that needs to be done next, with enough context to act on it without opening a file: what happened, why it matters for the wave's goal, the relevant part of the backlog (only that part), and the options with a recommendation (the table from *Clarifying Questions* when there are more than two). I need to understand from reading that attention section clearly what I should just be aware of, what I might consider for follow up or resuming waves and why. These always count as attention items and get that context:
+I follow several sessions at once, read a message once from top to bottom, and keep little of an earlier
+message in mind. So every message stands on its own and has the same shape:
+
+| Part | Holds | Rule |
+|---|---|---|
+| First line | Where we are: the topic and what is open | Always |
+| **Decide** | What needs my decision or my action | Numbered, each with context, options and a default |
+| **Be aware** | What changes my picture of the work and needs no action | One line each |
+| **Done** | What was produced | At most three lines, at the reporting level below |
+| Last line | **Next:** the single next step, and whose it is | Always |
+
+The three sections stand in this order under these headings. A section with nothing in it is left out. A
+direct answer of up to three lines is just the answer.
+
+Write tables and bullet lists before paragraphs, in simple words and short sentences.
+
+## Decide
+
+- **What belongs here:** a choice only I can make, and a step only I can take.
+- **Number and default:** each decision has a number and a recommended default, and its options have
+  letters, so "ok" or "2b" is a complete answer. More than two options are a table (option, impact,
+  reversibility; see *Clarifying Questions*).
+- **Context:** enough to decide without opening a file or an earlier message: what happened, why it
+  matters for the goal, and the relevant part of the backlog (only that part). It goes as deep as I need
+  to act, down to the test or line if that is what decides.
+- **At most three per message.** Further ones are announced in one line ("two more decisions follow") and
+  asked in the next message.
+
+## Be aware
+
+One line each: what happened and why it matters. These always reach me, under Decide when they need a
+choice and here when they do not:
+
 - a failed run or a missed gate, and a failure that is not this wave's
 - an inconsistency between plan, code, docs, backlog or another wave
 - a deviation from the approved plan, a new dependency, a breaking change
 - anything that changes another wave's assumptions or order
 
-**Everything else gets one line, at outcome level.** Verification is a result, not a procedure:
-"Copilot eval set copilot-dev v3 passed", not the commands, files and run ids behind it. Process steps
-that went as planned (worktree, rebase, backlog edit, plan archive, lock) are not mentioned at all.
-Define a term on first use when it could be read two ways.
+## Done
 
-## Reporting level
+At most three lines. Report one level above where I would review the work: what now works or is decided,
+not the units that changed. I ask when I want the next level down; the PR description holds it.
 
-Report at the level I review at, which depends on what the work produces: behaviour for code, text for
-design and documentation. Name the units of the output, one level above the individual edits. An
-attention item goes as deep as I need to act on it, down to the test or line if that is what decides.
-
-| Kind of work | Report at | Example |
+| Kind of work | Report | Example |
 |---|---|---|
-| Implementation wave | Modules or capabilities, grouped by service, package or repo | "Scoring service: judge evaluators, catalogue. SDK: run-file loader, `eval-run`." |
-| Refactor that keeps behaviour | The same, plus one line that behaviour is unchanged | "SDK dataset module split in two; behaviour unchanged, suite passed." |
-| Experiment | Configurations and their metrics, and the decision they support | "gpt-5-mini vs gpt-5: correctness 4.1 vs 4.3, cost −60 %." |
-| Architecture or concept work in files | Document and section, with what each section now decides | "architecture/03-scoring.md § Gate: gates compare normalized scores only." |
-| Documentation sweep | File, with the false claim and its correction | "docs/05-runs.md said resume needs a run id; it reads the manifest. Fixed." |
-| Harness or instruction changes | File and rule | "instructions.md § Talking to the User: new reporting levels." |
-| Backlog curation | Entry and tier | "The split-library wave moved to Next Up, step 2." |
-| Coordinator | One line per wave; attention items in full | "The repeat-the-Copilot-eval-runs wave (41) merged; eval set v3 passed." |
+| Implementation wave | What now works that did not, with the service or package in brackets | "Evaluations start from a run file (SDK, scoring service). Acceptance cases pass." |
+| Refactor that keeps behaviour | What is restructured, and that behaviour is unchanged | "SDK dataset module split in two; behaviour unchanged, suite passed." |
+| Experiment | The decision and the numbers that carry it | "gpt-5-mini replaces gpt-5: correctness 4.1 vs 4.3, cost −60 %." |
+| Architecture or concept work in files | The document and what it now decides | "Scoring architecture: gates compare normalized scores only." |
+| Documentation sweep | The scope, the number of corrections, and any that changes how something is used | "docs/ swept, 6 claims corrected; resume needs no run id." |
+| Harness or instruction changes | What changes in how agents behave | "Messages have the sections Decide, Be aware and Done." |
+| Backlog curation | What moved, by tier | "Four waves added to Next Up." |
+| Coordinator | One line per wave | "The *repeat the Copilot eval runs* wave (41) merged; eval set v3 passed." |
+
+Verification is a result, not a procedure: "Copilot eval set copilot-dev v3 passed", not the commands,
+files and run ids behind it. Process steps that went as planned (worktree, rebase, backlog edit, plan
+archive, lock) are not mentioned at all.
 
 Work that mixes kinds is reported by its main output: documentation upkeep in an implementation wave is
 housekeeping and goes unmentioned, while in a sweep wave the documents are the output. A wave plan
 follows the default for its kind and states a `Reporting level:` line only when it differs.
 
-## Naming waves
+## Manual steps
 
-Name a wave by what it does, with its number in brackets: "the *repeat the Copilot eval runs* wave (41)
-should land before the *split the knowledge library* wave (45), because …". The description comes from
-the plan's title, or else the branch slug. Add the repo only when the number alone is ambiguous:
-"(Semantic_Evaluation 63)". Never a bare "wave 41".
+When I have to do something by hand:
+
+- **In the order I do them.** Steps are numbered in the order I carry them out. What to prepare, note or
+  watch stands before the step it belongs to, never after the list.
+- **Complete in one message.** The message carries everything the steps need: paths, commands and prompts
+  inline, each command in its own code block. It refers to no earlier message, and to no file I would
+  open only to read the steps.
+- **Repeated when they change.** When steps change, the whole remaining list is written again from the
+  current step, keeping that step's number. A value from a step already done is named by what it is and
+  where to find it, never only by its step number.
+
+## Names
+
+A name that a project, the harness or housekeeping coined (a wave, an experiment, an architecture
+decision, an acceptance case, a lettered group of waves) is written as a short description with its
+identifier in brackets, in every message and not only at first use: "the *repeat the Copilot eval runs*
+wave (41) should land before the *split the knowledge library* wave (45)", "the *duplicate id is
+rejected* case (AC1)". Never a bare "wave 41" or "AC1".
+
+- A wave's description comes from the plan's title, or else the branch slug. Add the repo only when the
+  number alone is ambiguous: "(Semantic_Evaluation 63)".
+- Abbreviations of the field (A2A, MCP, SDK) stay as they are.
+- Define any other term on first use when it could be read two ways.
+
+## Side topics
+
+A side topic that comes up (something noticed outside the work, such as a duplicate elsewhere in the code)
+is named in one line and not followed. It becomes a backlog entry only when I agreed in the chat or the
+conversation had already settled it; otherwise it is one of the numbered decisions under Decide, with
+"add it to the backlog" and "drop it" as options, even when it is also an inconsistency.
 
 ---
 

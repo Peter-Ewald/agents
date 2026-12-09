@@ -9,8 +9,9 @@ Status: merged | waiting | blocked | failed
 Wave: the <plan title> wave (<NN>), <repo>
 Question: <only when blocked: one question that stands on its own, see below>
 Options: <only when blocked: two to four answers, the recommended one first, each with its effect>
-For the user: <attention items in plain words, or "nothing">
-Outcome: <one to three lines at the wave's reporting level>
+Decide: <numbered decisions, each with context, options and a default, or "nothing">
+Be aware: <one line each, or "nothing">
+Done: <at most three lines at the wave's reporting level>
 PR: <link>, merged as <sha>          (or: pushed to main as <sha>)
 ---
 Acceptance cases
@@ -43,14 +44,19 @@ coordinator relays it unchanged.
 - **Question** stands on its own, because the dialog may be all the user sees: what the wave is for, the
   acceptance case or plan row in plain words, what was tried, why it cannot go on, and what each option
   changes for the wave and for other waves.
-- **For the user** holds every attention item: a failed or flaky run, a missed gate, a failure that is not
-  this wave's, an inconsistency, a deviation from the plan, a new dependency, a breaking change, a
-  follow-up that changes another backlog entry or wave. Each says what happened, why it matters for the
-  wave's goal and what the user may want to do. "nothing" when everything went as planned.
-- **Outcome** names what the wave produced at its reporting level (modules grouped by service or package
-  for code; documents and sections for design work; files for a sweep), and verification as one result:
-  "acceptance cases pass; Copilot eval set copilot-dev v3 passed 3 of 3". No file lists, no process
-  steps.
+- **Decide** holds what the user has to choose or do that did not stop the wave: each decision numbered,
+  with what happened, why it matters for the wave's goal, lettered options and a default. A choice the
+  wave cannot go on without is the `Question:`, not a decision here.
+- **Be aware** holds, one line each, the items of "Talking to the User"'s Be aware list that need no
+  choice: a failed or flaky run, a missed gate, a failure that is not this wave's, an inconsistency, a
+  deviation from the plan, a new dependency, a breaking change, a follow-up that changes another backlog
+  entry or wave.
+- **Done** says what now works or is decided, at the wave's reporting level, and verification as one
+  result: "acceptance cases pass; Copilot eval set copilot-dev v3 passed 3 of 3". No file lists, no
+  process steps.
+
+Decide and Be aware are always present, with "nothing" when empty, so a missing field is a defect and
+not silence.
 
 ## The evidence
 

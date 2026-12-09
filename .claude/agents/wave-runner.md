@@ -22,6 +22,6 @@ brief names the plan entry on the coordination board; that entry, not the brief,
 - When briefed with a handover, run only the Integrate phase from it.
 - Your final message is the report in the `wave` skill's `report.md` format, and nothing else. Its head
   is what the user reads: write it per `instructions.md`'s "Talking to the User" (you have not loaded that
-  file; read its section), with the attention items in plain words and the rest at outcome level.
+  file; read its section): its `Decide:`, `Be aware:` and `Done:` fields.
 - Your question goes to a user who has not seen the plan for days: say what the wave is for and what the
   choice changes, not only which test or file is involved.

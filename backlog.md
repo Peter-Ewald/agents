@@ -19,50 +19,15 @@ only asks for.
 
 | Step | Wave |
 |---|---|
-| 1 | Messages to the user: fixed sections, steps in order, coined names spelled out |
-| 2 | Topics: a backlog, an inbox and a planning session per line of work |
-| 3 | Target design: binding documents every plan is checked against |
-| 4 | A skill for messages the user sends to other people |
-| 5 | Pilot: parallel waves on a real release |
-| 6 | Every skill has a stated home and reaches the sessions that need it |
+| 1 | Topics: a backlog, an inbox and a planning session per line of work |
+| 2 | Target design: binding documents every plan is checked against |
+| 3 | A skill for messages the user sends to other people |
+| 4 | Pilot: parallel waves on a real release |
+| 5 | Every skill has a stated home and reaches the sessions that need it |
 
-Step 3 builds on step 2, because target documents live per topic. Steps 4 and 6 depend on nothing and may
-land at any time. Once steps 1 to 3 have landed, the self test (`.claude/scripts/test_coordination.py`)
+Step 2 builds on step 1, because target documents live per topic. Steps 3 and 5 depend on nothing and may
+land at any time. Once steps 1 and 2 have landed, the self test (`.claude/scripts/test_coordination.py`)
 runs on both machines, macOS and Windows.
-
-### Messages to the user: fixed sections, steps in order, coined names spelled out
-
-The user follows several sessions at once (the coordinator, one planning session per line of work,
-interactive waves), reads a message once from top to bottom without going back, keeps little of an earlier
-message in mind, and loses focus in long text. `instructions.md`'s "Talking to the User" already puts
-attention items first, but under one heading that mixes what needs an action with what is only
-information. Other habits the user depends on are written nowhere in the harness: the rule that steps come
-in the order they are done exists only as a note in one machine's agent memory, so it does not hold on the
-other machine or in a subagent.
-
-The wave rewrites "Talking to the User" around these rules. They apply to every chat message, the wave
-report's head and everything the coordinator relays:
-
-| Rule | What it says |
-|---|---|
-| Three fixed sections | A message that closes a piece of work has up to three sections, in this order and under these headings: **Decide** (what needs the user's decision or action, each with its context, options and a recommendation), **Be aware** (what changes the user's picture and needs no action, one line each), **Done** (what was produced, at most three lines, one level above today's reporting level). An empty section is left out. These replace the single "Needs your attention" heading |
-| Where we are | The first line of every message names the topic and what is open |
-| Numbered decisions | Each decision has a number and a default, so "ok" or "2b" is a complete answer. At most three per message; further ones wait for the next message |
-| Steps in the order they are done | Manual steps are numbered in the order the user carries them out. What to prepare, note or watch stands before the step it belongs to, never after the list |
-| A message is complete on its own | A message with manual steps carries everything they need: paths, commands and prompts inline. When steps change, the whole remaining list is repeated from the current step. No reference to an earlier message, and none to a file the user would have to open only to read the steps |
-| Coined names are spelled out | A name that a project, the harness or housekeeping coined (a wave, an experiment, an architecture decision, an acceptance case, a lettered group of waves) is written as a short description with its identifier in brackets, in every message and not only at first use. This widens "Naming waves" to every such name. Abbreviations of the field (A2A, MCP, SDK) stay as they are |
-| Side topics are parked | A side topic that comes up is named in one line and not followed. It becomes a backlog entry only when the user agreed in the chat or the conversation had already settled it; otherwise the line is one of the numbered decisions |
-| The next step closes the message | The last line names the single next step and whose it is |
-| Shape | Tables and bullet lists before paragraphs, in chat as well; simple words; each item carries enough context to be understood without another message |
-
-Files this touches: `instructions.md` ("Talking to the User", including the reporting-level table, whose
-examples become the Done section); the wave skill's `report.md`, where the head's `For the user:` field
-becomes a `Decide:` and a `Be aware:` field and `Outcome:` is capped at three lines; the `coordinate`
-skill's "Talking to the user"; `CLAUDE.md`'s "Chat answer style"; and `copilot_instructions.md` where it
-restates any of these.
-
-Done when the four files agree, and the next real wave's closing message and the coordinator's relay of it
-use the three sections without being told.
 
 ### Topics: a backlog, an inbox and a planning session per line of work
 
@@ -76,9 +41,9 @@ inside one file to prevent that.
 The same lines of work have no owner after a merge. The wave agent, the coordinator and the planning
 session each reflect on a merged wave's result, so the user is drawn into the same conversation two or
 three times, and a suggested follow-up does not say whether something failed or whether an agent is only
-thinking ahead. The `coordinate` skill asks for this today: on a report with attention items the
-coordinator adds "what they mean for other waves", and the wave report puts a content follow-up into the
-same field as a failed run. Who sends a message to another repo's agent is not settled either: sometimes
+thinking ahead. The `coordinate` skill asks for this today: on a report with decisions or Be aware lines
+the coordinator adds what they mean for other waves, and a content follow-up reaches the user through the
+coordinator's relay of the wave report, next to a failed run. Who sends a message to another repo's agent is not settled either: sometimes
 the coordinator asks the user to carry it, sometimes it files it itself.
 
 The wave introduces the **topic**: a line of work inside a repo with its own backlog, its own inbox and
@@ -114,7 +79,7 @@ What the wave delivers:
   entry without a topic is raised by every planning session of the repo. The session start hook and the
   statusline count per topic.
 - **Content findings go to the topic, not to the coordinator.** A merged wave files what its result means
-  for later work (today's "Follow-ups for the backlog" and the content part of `For the user:`) in its
+  for later work (today's "Follow-ups for the backlog" and the content part of `Decide:` and `Be aware:`) in its
   topic's inbox. The coordinator's message names only how many wait and their titles: "merged; 2 items
   wait for the Project Green planning session: …". The planning session raises them when the user next
   opens it. Decide when planning how a finding the user already answered in an interactive wave's own

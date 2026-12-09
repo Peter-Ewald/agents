@@ -119,16 +119,25 @@ approval of the commit.
 ## Wave report
 
 What a wave returns when it ends, and its PR description. Its head is for you: status, the question when
-blocked, `For the user:` (what needs your attention, or "nothing") and a short outcome. Below a line
-follows the evidence for the PR: acceptance cases, done check, deviations, follow-ups. The coordinator
-relays only the head.
+blocked, and the fields `Decide:`, `Be aware:` and `Done:` (see *Message sections*; the first two say
+"nothing" when empty). Below a line follows the evidence for the PR: acceptance cases, done check,
+deviations, follow-ups. The coordinator relays only the head.
 
 ## Reporting level
 
-How deep a message describes finished work: the units of what the work produced, one level above the
-individual edits. Modules grouped by service or package for an implementation wave; document and section
-for design work; file for a documentation sweep. Anything that needs your attention goes as deep as you
-need to act on it. `instructions.md`'s "Talking to the User" holds the table.
+How deep the Done section describes finished work: one level above where you would review it, so what
+now works or is decided rather than the units that changed. What now works, with the service or package,
+for an implementation wave; the document and what it decides for design work; the scope and the number of
+corrections for a documentation sweep. A decision goes as deep as you need to act on it.
+`instructions.md`'s "Talking to the User" holds the table.
+
+## Message sections
+
+The fixed shape of every message an agent writes to you, from `instructions.md`'s "Talking to the User": a
+first line on where things stand, then **Decide** (numbered decisions and steps only you can take, each
+with options and a default), **Be aware** (one line each on what changes your picture of the work and
+needs no action) and **Done** (at most three lines at the reporting level), and a last line with the next
+step. An empty section is left out; a direct answer of up to three lines is just the answer.
 
 ## Backlog
 

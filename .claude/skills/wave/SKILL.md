@@ -68,7 +68,7 @@ context repo carries the line `Role: contribution, agreed with <team>`.
 Write the session plan (see `CLAUDE.md`'s "Session plan location"). Its title says in a few words what
 the wave does ("Repeat the Copilot eval runs"); that title is how the wave is named in every message (see
 `instructions.md`'s "Talking to the User"). The plan opens with a **summary** the user can approve from,
-at the wave's reporting level, and puts the detail after it:
+and puts the detail after it:
 
 | Summary line | Holds |
 |---|---|
@@ -236,8 +236,8 @@ Commit messages follow `instructions.md`'s "Commit messages", passed with `-m`, 
 ## 8. Report
 
 Return the report in [report.md](report.md) and put the whole of it into the PR description. An
-interactive wave shows only its head in chat (status, question, `For the user:`, outcome, PR link) and
-then suggests `/clear`.
+interactive wave shows only its head in chat (status, question, `Decide:`, `Be aware:`, `Done:`, PR link)
+and then suggests `/clear`.
 
 ## Stop conditions
 

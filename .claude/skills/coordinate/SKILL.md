@@ -73,7 +73,7 @@ On a report:
 | Status | You |
 |---|---|
 | `merged` | Relay the report's head (see "Talking to the user"). Re-read the board: a hold this wave satisfied may free another wave to start or to wake |
-| `waiting` | Note it; tell the user only when its `For the user:` field is not "nothing" |
+| `waiting` | Note it; tell the user only when its `Decide:` or `Be aware:` field is not "nothing" |
 | `blocked` | Ask the user the wave's question, as in "Questions to the user" |
 | `failed` | Set the plan entry to `blocked` and ask the user how to go on, as in "Questions to the user": the question says what failed and where; the options are, for example, retry, drop the plan or take the wave over interactively |
 
@@ -131,16 +131,23 @@ Follow `instructions.md`'s "Talking to the User": name a wave by its plan's `tit
 brackets ("the *batch upload* wave (12)"; add the repo when the number is ambiguous), and spend words on
 what needs the user, not on what went as planned.
 
-Start every message with one line per `blocked` plan entry still waiting for an answer (`board.py list
---kind plan --status blocked`): `BLOCKED <title> (<NN>): <its question in one line>`. Leave the lines out
-when there is none.
+Start every message with one line on where things stand ("Coordinator: 2 waves running, 1 blocked"), then
+one line per `blocked` plan entry still waiting for an answer (`board.py list --kind plan --status
+blocked`): `BLOCKED <title> (<NN>): <its question in one line>`. Leave those lines out when there is none.
 
 On a report, relay its head, never the evidence below its line:
 
-- `For the user:` is "nothing": one line, the wave and its `Outcome:`, for example "The *repeat the
-  Copilot eval runs* wave (41) merged: eval runs repeat per item; Copilot eval set copilot-dev v3 passed."
-- otherwise: that line, then the attention items as the wave wrote them, then what they mean for other
-  waves on the board (a hold, an order that should change, a plan that now rests on a false assumption).
+- `Decide:` and `Be aware:` are both "nothing": one line, the wave and its `Done:`, for example "The
+  *repeat the Copilot eval runs* wave (41) merged: eval runs repeat per item; Copilot eval set
+  copilot-dev v3 passed."
+- otherwise: a message with the three sections of "Talking to the User".
+  - **Decide**: the wave's decisions as it wrote them, renumbered across the message; three at most, the
+    rest announced in one line and asked after the answer.
+  - **Be aware**: the wave's lines, plus one line each on what they mean for other waves on the board (a
+    hold, an order that should change, a plan that now rests on a false assumption).
+  - **Done**: the wave's `Done:`.
+
+The last line of every message is the next step and whose it is.
 
 Answer "what is running" from the board: one line per plan entry, its title, number and status, and
 the reason when it is `blocked` or `waiting`. The PR description carries the details.
