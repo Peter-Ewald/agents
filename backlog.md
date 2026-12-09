@@ -20,10 +20,9 @@ only asks for.
 | Step | Wave |
 |---|---|
 | 1 | A skill for messages the user sends to other people |
-| 2 | Pilot: parallel waves on a real release |
 
-Both steps depend on nothing and may land in either order. The self test
-(`.claude/scripts/test_coordination.py`) passes on macOS and is still to run on the Windows machine.
+The self test (`.claude/scripts/test_coordination.py`) passes on macOS and is still to run on the Windows
+machine.
 
 ### A skill for messages the user sends to other people
 
@@ -51,32 +50,6 @@ so it reaches both machines (see the skill homes wave for the kinds of home).
 
 Done when a fresh session, asked to write a message to a colleague with a request, produces a draft that
 follows the rules without being told them.
-
-### Pilot: parallel waves on a real release
-
-The harness can run waves in parallel ([`docs/05-parallel-waves.md`](docs/05-parallel-waves.md)), but no
-batch wave has yet run across two repos with a hold between them. The pilot runs a real pair as batch
-waves and adjusts the harness to what it shows: an SDK release in `Semantic_Evaluation` and the pin bump
-in a pod repo that waits on it with a `merge` hold.
-
-What to watch, and fix in the harness where it fails:
-
-- Whether a background `wave-runner` gets every permission it needs in auto mode with the global settings
-  in [`docs/05-parallel-waves.md`](docs/05-parallel-waves.md) ("The global settings waves need"), or
-  stops on a denied call.
-- Whether the guard catches every way the agent lands on `main` (`az repos pr` variants, `gh pr merge`).
-- Whether the parked wave's handover is enough for a fresh `wave-runner` to integrate without asking.
-- Token use of the coordinator, a `wave-runner` and each tier against the `autoCompactWindow` values set
-  in the agent files.
-- Whether four parallel waves is the right limit in the `coordinate` skill: usage limits, and how often a
-  later wave has to rebase over the files every wave touches (`CHANGELOG.md`, `backlog.md`, the package
-  version).
-
-The wave skill's eval runs already use `eval-run` item selection, so the pod wave's Implement and
-Verification runs follow the SDK's current defaults.
-
-Done when both waves have merged as batch waves without manual help, or each place that needed help is a
-harness fix or a backlog entry.
 
 ## Planned
 
