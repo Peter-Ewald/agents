@@ -30,6 +30,7 @@ Start from the default and move one step on the signals in the second table.
 | Documentation sweep (`doc-sweep`) | medium for one path | | strong for a whole repo or a restructuring |
 | Research with synthesis (release notes, docs, web) | medium | | strong when the result decides an architecture choice |
 | Review of the wave's diff before the done check | strong | medium for a simplification pass only | |
+| Target check in the done check (`target-fit-check`) | strong, never moved | | |
 | Design and architecture | not delegated | | strong only as a second opinion on the finished plan |
 
 | Signal | Points to a lighter tier | Points to a stronger tier |

@@ -63,8 +63,10 @@ graph TD
   style Wave fill:none,stroke:#55aa77,stroke-width:2px
 ```
 
-**What you review** is the plan and its acceptance cases, not the code. An acceptance case says in words
-and data what must be true afterwards, so you can check it without reading a diff. After approval the
+**What you review** is the plan, its acceptance cases and its section "Fit with the target design", not
+the code. An acceptance case says in words and data what must be true afterwards, so you can check it
+without reading a diff. The fit section says which target documents the plan rests on and how each part
+follows them. After approval the
 agent works without asking. A wave lands on `main` only when its done check holds, with the evidence for
 each row. What reaches you is the head of its report, in three fields: `Decide:`, numbered decisions
 with the context to make them and a default; `Be aware:`, one line each on what changes your picture of
@@ -167,11 +169,29 @@ leaves in this graph, not hubs.
 | Documentation conventions | `doc-conventions` | Skill, auto-loaded on every markdown edit |
 | Workflow/process (waves, planning, integration) | `instructions.md` + `wave` + `coordinate` | Always-loaded prose + skills |
 | What "done" means for a wave | Acceptance cases, `test-author`, the done check | Frozen tests plus a table of evidence |
+| Work fitting the intended design | `docs/target/` documents, the plan's fit section, `target-fit-check` | Read in full at Plan; a fresh agent checks the finished diff in the done check |
 | Parallel waves not colliding | Coordination board and `coordination-guard.py` | Hook blocks a push or PR completion that breaks a lock or hold |
 | Dependency/changelog discipline | Hooks | Mechanical, can't be skipped by forgetting |
 
 Each row is deliberately backed by a different kind of mechanism — see `00-agents-overview.md`'s "why
 this one" table for the same reasoning applied to a single wave's phases.
+
+## Giving a repo target documents
+
+A repo or topic that has a design it is heading towards can state it where every wave reads it:
+
+1. Create `docs/target/` at the repo root. A topic with its own backlog gets a `docs/target/` folder next to
+   that backlog.
+2. Decide with the planning session which statements move in: the ones that should bind every later wave,
+   such as boundaries, naming rules or what must never be built. You decide the content; no agent edits a
+   target document on its own.
+3. Keep the folder small enough to be read in full, because the Plan phase and the target check read every
+   file. Split a long document, or move non-binding material out.
+4. Put open thinking that is not decided in `docs/considerations/`. Waves may read it, but it binds
+   nothing and is never checked against.
+
+The rest of `docs/` describes what is built. Upkeep and sweeps keep that part true to the code and never
+bring `docs/target/` or `docs/considerations/` in line with it. See `instructions.md`'s *Target design*.
 
 ## Aspirational: the same pattern for a team
 

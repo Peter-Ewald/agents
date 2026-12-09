@@ -84,7 +84,7 @@ graph TD
     W3["Implement until green"]
     W4["Documentation upkeep"]
     W5["Verify: full suite<br/>and regression run"]
-    W6["Done check"]
+    W6["Done check<br/>with target check"]
     WP["Park: status waiting,<br/>handover in the plan entry"]
     W7["Integrate under the lock:<br/>rebase, re-verify, land"]
     W8["Report, satisfy holds,<br/>clean up"]
@@ -95,11 +95,12 @@ graph TD
   W3 --> W4
   W4 --> W5
   W5 --> W6
-  W6 -->|"fails"| W3
+  W6 -->|"fails or drifted"| W3
   W6 -->|"passes"| W7
   W6 -.->|"merge hold open"| WP
   WP -.->|"hold satisfied"| W7
   W7 --> W8
+  W6 -.->|"plan contradicts target"| A2
   W3 -.->|"blocked"| A2
   A2 -.->|"answer"| W3
 
@@ -109,7 +110,10 @@ graph TD
 
 A wave commits on its branch after Specify and after Implement, so a wave whose agent was interrupted
 resumes from its branch rather than starting over. A failing done check sends the wave back to Implement;
-after one retry one tier up it stops with `blocked`. Branch policies still apply: a required build
+after one retry one tier up it stops with `blocked`. The target check inside the done check has three
+outcomes: `fits` passes, `drifted` goes back to Implement like a failing test, and `plan contradicts
+target` ends in `blocked` at once, because the approved plan itself conflicts with a target document and
+only you can choose between changing the design and changing the wave. Branch policies still apply: a required build
 validation keeps the PR open until it passes, and a required human reviewer still has to approve.
 
 ## Tests first

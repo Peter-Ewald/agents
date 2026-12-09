@@ -24,6 +24,8 @@ Done check
   [x] regression run <Langfuse run name>                        gate passed
   [x] frozen tests unchanged since <sha>
   [x] frozen eval items unchanged since <version label>
+  [x] target check: fits (docs/target/architecture.md)
+      (or: [-] target check: the plan touches no target document)
   [x] docs upkeep: README.md, docs/03-upload.md
   [x] backlog section removed
   [x] plan archived: docs/history/2026-11-17-batch-upload.md

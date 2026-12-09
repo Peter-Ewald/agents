@@ -240,12 +240,12 @@ Non-trivial work is organised into **waves**. A wave is one coherent slice of ch
 
 Every wave runs through fixed phases in order:
 
-1. **Plan** — before any code change, write a detailed plan to the session plan (see your tool's adapter file for exactly where this lives). The plan names every file to touch, every verification step, the wave's exit criteria and its **acceptance cases** (see *Tests first*), and splits the work into sub-tasks, each with the files it owns and the check that proves it done. Before finalizing the approach, invoke the `design-conventions` skill fresh (see your tool's adapter file's "Skill freshness" note) and check the plan against it. Approving the plan is the approval for everything after it, up to the merge. Track the current phase explicitly throughout the work — see your tool's adapter file for the mechanism.
+1. **Plan** — before any code change, write a detailed plan to the session plan (see your tool's adapter file for exactly where this lives). The plan names every file to touch, every verification step, the wave's exit criteria and its **acceptance cases** (see *Tests first*), and splits the work into sub-tasks, each with the files it owns and the check that proves it done. Before finalizing the approach, invoke the `design-conventions` skill fresh (see your tool's adapter file's "Skill freshness" note) and check the plan against it. The plan is checked against the target design and carries the section *Fit with the target design*; a conflict stops the planning (see *Target design*). Approving the plan is the approval for everything after it, up to the merge. Track the current phase explicitly throughout the work — see your tool's adapter file for the mechanism.
 2. **Specify** — the acceptance cases become failing tests and eval items, written by an agent that does not implement them, and are committed as the wave's first commit. See *Tests first*.
 3. **Implement** — code, config, fixtures, until the frozen tests pass.
 4. **Documentation upkeep** — first-class part of the wave, not a follow-up, but scoped to what the wave actually changed rather than to `docs/` as a whole. See *Documentation update phase* below.
 5. **Verification** — run the test suites, the regression run for an LLM agent, and any smoke commands listed in the plan. Distinguish failures caused by this wave from pre-existing failures, and call the pre-existing ones out by name when reporting.
-6. **Done check** — every acceptance case passes, the frozen tests and eval items are unchanged (or each change is listed with its reason), verification passed, documentation upkeep, the topic's backlog, the plan archive and any `CHANGELOG.md` entry are done. A failing check sends the wave back to Implement.
+6. **Done check** — every acceptance case passes, the frozen tests and eval items are unchanged (or each change is listed with its reason), verification passed, the work fits the target design (see *Target design*), documentation upkeep, the topic's backlog, the plan archive and any `CHANGELOG.md` entry are done. A failing check sends the wave back to Implement.
 7. **Integrate** — rebase on the current `main`, re-verify, and land the change with its commit message (see *Commit messages* below); then report. See *Worktrees and integration*.
 
 Mark a wave done only after the done check passes. Nobody approves the commit, push or PR separately: the plan approval and the done check together replace that.
@@ -263,6 +263,41 @@ The tests are what the plan's approval relies on, so the expected behaviour is f
 The committed tests (the **tests-first commit**) and the eval items are then **frozen**: an implementer who believes one is wrong stops and asks. Eval items live in the dev dataset in Langfuse, the single source of truth: they are pushed right after they are written, tagged as pending for their wave until it merges, and not run until the behaviour exists. Every push pulls the dataset first and merges what changed in Langfuse since, so parallel waves never overwrite each other.
 
 Documentation and sweep waves have no acceptance cases; a refactor that keeps behaviour uses the existing suite; an experiment measures rather than asserts. The plan says which applies.
+
+## Target design
+
+What is built has to move toward the intended architecture and design, so every plan is checked against
+the documents that state it. The path of a document says how binding it is:
+
+| Folder | Holds | Binding for a plan |
+|---|---|---|
+| `docs/target/` | Principles, the target architecture, the product specification, quality standards. I decide what goes in, and it stays small enough to be read in full | Yes |
+| `docs/considerations/` | Open thinking: options, drafts, questions | No. A part that is decided moves to `docs/target/`, a part that is built moves to the documents that describe what is built, and it is removed here |
+| The rest of `docs/` | What is built | It describes; a wave's documentation upkeep keeps it true |
+
+- **Per repo and per topic.** What binds the whole repo sits in the root `docs/target/`. A topic holds
+  its own two folders next to its backlog (`project_green/docs/target/` for the backlog
+  `project_green/backlog.md`). A plan reads the repo's and its own topic's target documents, in full.
+- **Only I change the target.** A target document changes in a planning session with me, or in a wave
+  whose approved plan names the edit and its wording. Any other change to one is drift.
+- **Checked in planning.** The plan's section *Fit with the target design* names the target document and
+  section each part of the plan rests on, and every conflict found. A plan that touches no target
+  document says so there. A conflict stops the planning: I choose between changing the design (the
+  target document is edited, in this wave or before it) and changing the wave. This holds as well when
+  my own instruction for the wave is what contradicts the target.
+- **Checked on the finished work.** In the done check a fresh agent, which has not seen the
+  implementation being written, compares the wave's diff with the target documents and the plan's fit
+  section. It always runs on the strong tier. It is skipped only when the fit section says the plan
+  touches no target document.
+
+  | The check finds | The wave |
+  |---|---|
+  | The work fits the target | Goes on |
+  | The work drifted from the plan and from the target | Goes back to Implement and fixes it, like a failing test, without a question |
+  | The approved plan itself contradicts the target | Stops with a question. The wave never settles it on its own |
+
+The backlog's "Context for planning agents" table points to documents that describe what is built. The
+`design-conventions` skill holds the principles that hold across all repos.
 
 ## Worktrees and integration
 
@@ -378,6 +413,7 @@ Every wave includes documentation upkeep. Not optional, not a follow-up task —
 - **`docs/history/`** — archive this wave's session plan (see *Plan history* above) and append its line to
   `docs/history/index.md`. A dropped plan is archived earlier, in the Plan phase, not here — see *Plan
   history* for why.
+- **`docs/considerations/`** — a part the plan names as built by this wave is removed there.
 - **`CHANGELOG.md`** if the wave ships a released package — one entry under the new version, written for future users of the package, not for me. Check `docs/history/index.md` for the plan(s) behind this release and ground the narrative paragraph in the documented intent rather than re-deriving it from the diff alone. Use this structure:
 
   ```markdown
@@ -406,7 +442,7 @@ Every wave includes documentation upkeep. Not optional, not a follow-up task —
 
   Omit sections that have no entries, except that a major release always has `### To upgrade`. Agents read these two sections when they upgrade a project, so write them for an agent working in that project's repo. `### To upgrade` lists the steps a project must take, each named by what can be found in a repo (the old field, file, command or pin, and what replaces it). `### Recommended` lists optional moves the release makes possible, which the agent raises with the user once. A nudge that belongs to one release goes there, never into an agent skill. The narrative paragraph is required when the version introduces a meaningful feature or a non-obvious breaking change; it is optional for patch releases that are purely bug fixes. Write the narrative from the user's perspective ("pods can now limit…"), not from the implementation's perspective ("added a `sample_rate` parameter to…").
 
-**A wave never runs a full sweep of `docs/`** — re-deriving every document per wave is expensive, and while a planned sequence is still in progress it rewrites transitional descriptions into successively less wrong states instead of once, correctly, at the end. A sweep covers what upkeep does not: `docs/*.md` read as wholes rather than claim by claim, and `docs/glossary.md` in each affected scope — new terms added, retired ones removed, drifted definitions corrected.
+**A wave never runs a full sweep of `docs/`** — re-deriving every document per wave is expensive, and while a planned sequence is still in progress it rewrites transitional descriptions into successively less wrong states instead of once, correctly, at the end. Upkeep and sweeps correct the documents that describe what is built. They never bring `docs/target/` or `docs/considerations/` in line with the code: a difference between the target and the code is work to do, not a wrong document. A sweep covers what upkeep does not: `docs/*.md` read as wholes rather than claim by claim, and `docs/glossary.md` in each affected scope — new terms added, retired ones removed, drifted definitions corrected.
 
 **A sweep is its own wave**, a *sweep wave*: a backlog entry with a plan that names the scope (a path or the whole repo). It runs like any wave, with the sweep in place of Specify and Implement. Propose one when a sequence of waves in one area ends, or when the backlog names one.
 

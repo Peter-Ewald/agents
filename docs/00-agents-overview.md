@@ -26,17 +26,20 @@ everything after approval runs without asking, and the done check replaces any a
 graph TD
   H0["docs/history/index.md"] -.->|"checked before"| A["Plan"]
   DC["design-conventions skill"] -.->|"checked before finalizing"| A
+  TD["docs/target/"] -.->|"read in full before"| A
   A --> SP["Specify"]
   SP --> B["Implement"]
   B --> C["Documentation upkeep"]
   C --> D["Verification"]
-  D --> DN["Done check"]
+  D --> TC["Target check"]
+  TC --> DN["Done check"]
   DN --> IN["Integrate"]
   IN --> R["Report"]
 
   A -.->|"enforced by"| PM["EnterPlanMode / ExitPlanMode"]
   A -.->|"files the plan on"| BD["Coordination board"]
   SP -.->|"delegated to"| TA["test-author"]
+  TC -.->|"delegated to"| TF["target-fit-check"]
   B -.->|"delegated to"| IM["implementer-light / -medium / -strong"]
   B -.->|"checked by"| H1["flag-new-dependency.py<br/>ruff-autofix.py<br/>lint-changed-lines.py"]
   C -.->|"applies"| S1["doc-conventions skill"]
@@ -50,6 +53,8 @@ graph TD
   style S1 fill:#55aa77,stroke:#55aa77,stroke-width:2px
   style DC fill:#55aa77,stroke:#55aa77,stroke-width:2px
   style TA fill:#9966cc,stroke:#9966cc,stroke-width:2px
+  style TF fill:#9966cc,stroke:#9966cc,stroke-width:2px
+  style TD fill:#999999,stroke:#888888,stroke-width:2px
   style IM fill:#9966cc,stroke:#9966cc,stroke-width:2px
   style BD fill:#888888,stroke:#888888,stroke-width:2px
   style H0 fill:#999999,stroke:#888888,stroke-width:2px
@@ -62,12 +67,12 @@ are new. Each phase is backed by the kind of mechanism its rule needs:
 
 | Phase | Mechanism | Why this one |
 |---|---|---|
-| Plan | Plan mode, after checking `docs/history/index.md` and the `design-conventions` skill | A hard permission boundary, so the concrete plan can be revised before anything is touched. The plan carries acceptance cases, a sub-task table with a tier per row, and board fields. Both checks are prose-level and happen before the boundary is entered so they can shape the plan. On approval the plan is filed on the [coordination board](05-parallel-waves.md). |
+| Plan | Plan mode, after checking `docs/history/index.md`, reading the target documents in `docs/target/` in full and invoking the `design-conventions` skill | A hard permission boundary, so the concrete plan can be revised before anything is touched. The plan carries acceptance cases, a sub-task table with a tier per row, a "Fit with the target design" section and board fields. The checks are prose-level and happen before the boundary is entered so they can shape the plan. A plan that conflicts with a target document stops as a decision for you: change the design or change the wave. On approval the plan is filed on the [coordination board](05-parallel-waves.md). |
 | Specify | `test-author` subagent | The tests that define "done" are written by an agent that does not write the code, so a test cannot be bent to fit an implementation. Their commit is the tests-first commit; from then on the tests are frozen. |
 | Implement | `implementer-light`, `-medium`, `-strong`, plus hooks (`flag-new-dependency`, `ruff-autofix`, `lint-changed-lines`) | Scoped execution runs on the cheapest tier that can do it well; the wave agent keeps the judgment and reviews each diff. The hooks are mechanical checks that fire on every edit. |
 | Documentation upkeep | `doc-conventions` skill, applied by the wave agent and its implementers, plus archiving the session plan to `docs/history/` | Scoped to what the wave made wrong. A documentation sweep is its own wave (`doc-sweep`), never part of another wave. |
 | Verification | A step: the wave agent runs the tests itself | Judging whether a failure is pre-existing or new needs the Implement context, so it is not a hook or a subagent. |
-| Done check | A table in the `wave` skill: every row needs its evidence | The one gate before integration. It replaces an approval of the commit. |
+| Done check | A table in the `wave` skill: every row needs its evidence, including the verdict of the `target-fit-check` subagent | The one gate before integration. It replaces an approval of the commit. The target check is a fresh agent on the strong tier that compares the finished diff with the target documents. |
 | Integrate | `board.py` integration lock, `coordination-guard.py` | Integration is serial per repo and respects holds; the guard blocks a push or PR completion while another wave holds the lock or a merge hold is open. |
 | Report | The report format in the `wave` skill | One fixed report per wave, which becomes the pull request description. |
 
@@ -94,7 +99,7 @@ edit it is checking. The board, holds, parking and the coordinator are described
 - [`01-hooks.md`](01-hooks.md): every hook, what event triggers it, what it checks, and how to test it
   standalone.
 - [`02-skills-and-subagents.md`](02-skills-and-subagents.md): `wave`, `coordinate`,
-  `implementer-contract`, the implementer tiers, `test-author`, `wave-runner`, `doc-sweep`,
+  `implementer-contract`, the implementer tiers, `test-author`, `wave-runner`, `target-fit-check`, `doc-sweep`,
   `deck-visual-check`, `doc-conventions`, `design-conventions`, `ruff-cleanup`, `sdk-release`,
   `langfuse-upgrade`, the `semeval-*` skills.
 - [`03-cross-repo-distribution.md`](03-cross-repo-distribution.md): how the symlink setup works, and the

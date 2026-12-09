@@ -11,7 +11,7 @@ them:
 
 | File | Holds | Read in |
 |---|---|---|
-| [tiers.md](tiers.md) | The implementer tiers, mapping task types to tiers, the escalation rule | Plan, Implement |
+| [tiers.md](tiers.md) | The implementer tiers, mapping task types to tiers, the escalation rule | Plan, Implement, Done check |
 | [board.md](board.md) | The coordination board: entry formats, holds, locks, parking and the handover | Plan, Integrate |
 | [report.md](report.md) | The wave report | Report |
 
@@ -62,6 +62,9 @@ origin/main:<file>`) where it matters. Then, for each affected repo, read:
 - the topic's backlog: Next Up and the Planned entries the change touches; no other topic's
 - its `docs/history/index.md`, opening only the detail files whose titles relate; cite them where they
   shaped the plan
+- its target documents, each in full: every file under the root `docs/target/` and under `docs/target/`
+  in the folder of the topic's backlog (`instructions.md`'s "Target design"). `docs/considerations/`
+  does not bind; read it only where the wave's subject is discussed there
 - the topic's inbox, `board.py inbox --repo <repo> --topic <key>` (without `--topic` in a repo without
   topics), raised with the user per `instructions.md`'s "The inbox of a repo or topic"; a notice the wave
   will act on is named in the plan
@@ -81,11 +84,20 @@ and puts the detail after it:
 | Kind | Implementation, refactor, experiment, documentation or sweep; this sets the reporting level |
 | Changes | The modules or documents affected, grouped by service, package or repo; no file list |
 | Behaviour | The acceptance cases in one plain sentence each |
+| Target fit | The target documents the plan rests on, or that it touches none; any edit to a target document the approval would settle |
 | Decisions | What the approval settles that the user might decide differently, each with the alternative |
 | Risks and holds | What could make it fail or wait, and which other waves it touches |
 
 Below the summary:
 
+- **Fit with the target design**, under exactly this heading: one row per part of the plan a target
+  document governs (document, section, how the part follows it); each edit the wave makes to a target
+  document, with its new wording; each part of `docs/considerations/` the wave builds; or the single line
+  "The plan touches no target document." (also when the repo and topic have none). A conflict between a
+  target document and the plan, or the user's instruction for the wave, stops the planning: raise it as a
+  numbered decision between changing the design (the target document is edited, in this wave or before
+  it) and changing the wave, naming the document and its section, and show no plan until the user has
+  chosen.
 - **Goal, exit criteria, verification commands** (the repo's lint, format check, tests, smoke commands).
 - **Acceptance cases**: for each behaviour the wave adds or changes, one row the user can check without
   reading code. Unit is the default; integration only where the behaviour lives in a seam between
@@ -197,12 +209,30 @@ The wave may integrate only when every row holds, each with its evidence:
 | Frozen eval items unchanged since the Specify push, or each change listed | The items' version stamps in the dev dataset |
 | Verification passed | Each command with its result |
 | For an LLM agent: new items 3 of 3, regression gate passed | Langfuse run names, result per metric |
+| The work fits the target design | The `target-fit-check` verdict, or "the plan touches no target document" |
 | Documentation upkeep done | The files rewritten |
 | `backlog.md` updated | Yes or not applicable |
 | Plan archived in `docs/history/` with its index line | The file name |
 | `CHANGELOG.md` entry under `## [Unreleased]`, if this wave releases a package | Yes or not applicable |
 
 A failing check sends the wave back to Implement, under the escalation rule.
+
+### The target check
+
+Once verification has passed, start `target-fit-check` with the worktree path, the plan entry
+(`<repo>/<name>`) and the `docs/target/` folders the plan read. It is a fresh agent on the strong tier:
+never give it sub-task reports or your own account of the implementation, and never choose another
+agent or model for it. Skip it only when the plan's fit section says the plan touches no target
+document. A plan entry without that section does not say so: the check then runs whenever the repo or
+the topic has target documents.
+
+| Verdict | The wave |
+|---|---|
+| `fits` | Goes on |
+| `drifted`: the work departs from the plan and from a target document, or changes a target document the plan does not name | Goes back to Implement with the findings as the correction, like a failing test, under the escalation rule |
+| `plan contradicts target`: the work follows the approved plan, and the plan contradicts a target document | Stop condition. The question offers changing the design and changing the wave |
+
+After a correction the check runs again in a new agent.
 
 ## 7. Integrate
 
@@ -221,7 +251,8 @@ Commit messages follow `instructions.md`'s "Commit messages", passed with `-m`, 
    package's project file, and every pin, lock file, backlog and history line that names the release. The
    lock makes this safe: no other wave of this repo can release in between.
 5. **Re-verify** on the rebased branch: the verification commands; the regression run again only if
-   `main` brought changes that can alter the agent's behaviour.
+   `main` brought changes that can alter the agent's behaviour; the target check again only if `main`
+   brought a change under a `docs/target/` folder the plan reads.
 6. **Land it**, never with a merge commit you created:
    - `integration: pr`: push the branch (`--force-with-lease` after the rebase), create or publish the PR
      with the report as its description, wait for required checks, and complete it with rebase and
@@ -256,7 +287,8 @@ Stop with `blocked` and one stated question when two parts of the plan contradic
 cannot be tested as written; a frozen test looks wrong in a way the case does not settle; a dependency the
 plan does not name is needed; the change needs work in another repo (also file a `request` there, and
 name it in one line of the report); a plan entry has no `topic` in a repo with topics; a check
-still fails after the escalation one tier up; a rebase conflict neither plan settles; or an action with
+still fails after the escalation one tier up; the target check finds that the approved plan contradicts
+a target document; a rebase conflict neither plan settles; or an action with
 outside effects the plan does not name (a release, deleting data, a shared setting). Never lower a
 threshold, skip hooks (`--no-verify`), force-push `main`, or touch another wave's worktree.
 

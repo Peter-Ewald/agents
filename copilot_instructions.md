@@ -29,6 +29,9 @@ conversation, with these substitutions:
   Specify" in chat instead, tying into *Phase tracking* above.
 - No subagents — write the Specify phase's failing tests yourself, before any implementation, and do every
   sub-task inline. Keep the tests frozen once the user has seen them fail.
+- No `target-fit-check` — do the done check's target check inline: reread the target documents in full
+  first, then compare the wave's diff with them and with the plan's fit section, and give the verdict the
+  wave skill's "The target check" defines.
 - No shell — give the done check's and Integrate's commands as code blocks for the user to run, and wait
   for their results before moving on.
 - Talk to the user per `instructions.md`'s "Talking to the User" in every phase: a first line on where

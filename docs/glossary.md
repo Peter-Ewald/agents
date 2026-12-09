@@ -140,8 +140,21 @@ after the other. `push` itself keeps what others changed since the pull and refu
 ## Done check
 
 The table every wave passes before it integrates: each row (acceptance cases, frozen tests unchanged,
-verification, eval results, documentation, backlog, history, changelog) needs its evidence. It replaces an
-approval of the commit.
+verification, eval results, the work fits the target design, documentation, backlog, history, changelog)
+needs its evidence. It replaces an approval of the commit.
+
+## Target document
+
+A file under `docs/target/` (at the repo root or in a topic's folder) that states the design the repo is
+heading towards. It is binding: every plan is checked against it, and only you change it. Read in full at
+Plan, so it stays small. Not the same as `docs/considerations/` (open thinking, binding nothing) or the
+rest of `docs/` (what is built). See [`../instructions.md`](../instructions.md#target-design).
+
+## Target check
+
+The step of the done check that compares a wave's finished diff with the target documents, run by the
+fresh `target-fit-check` subagent. Verdicts: `fits`, `drifted` (back to Implement) and `plan contradicts
+target` (the wave stops as `blocked`). See [`02-skills-and-subagents.md`](02-skills-and-subagents.md#target-fit-check-subagent).
 
 ## Wave report
 
@@ -256,6 +269,6 @@ applies per round, not per session.
 
 ## Skills and subagents of the wave loop
 
-`wave`, `coordinate`, `implementer-contract`, the three implementer tiers, `test-author`, `wave-runner` and
-`doc-sweep`, alongside `doc-conventions`, `design-conventions`, `ruff-cleanup` and `sdk-release`. See
+`wave`, `coordinate`, `implementer-contract`, the three implementer tiers, `test-author`, `wave-runner`,
+`target-fit-check` and `doc-sweep`, alongside `doc-conventions`, `design-conventions`, `ruff-cleanup` and `sdk-release`. See
 [`02-skills-and-subagents.md`](02-skills-and-subagents.md) for what each one does.

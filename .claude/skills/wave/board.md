@@ -61,8 +61,8 @@ board.py file plan wave-12-batch-upload --repo Project-Green-HR-MVP --body-file 
 | `new_dependencies` | Approved with the plan; any other is a stop condition |
 | `tests_first` | SHA of the tests-first commit, set in Specify |
 
-The body is the plan as approved: goal, acceptance cases, sub-task table, exit criteria, verification
-commands. Keep the status current with `board.py set <repo>/<name> status=<status>`.
+The body is the plan as approved: goal, the section "Fit with the target design", acceptance cases,
+sub-task table, exit criteria, verification commands. Keep the status current with `board.py set <repo>/<name> status=<status>`.
 
 A wave that stops on a stop condition appends its question, and the coordinator later the user's answer,
 so the question survives a lost report or a restart:

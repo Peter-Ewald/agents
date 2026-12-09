@@ -24,10 +24,13 @@ plan mode with you. A batch wave is then filed on the board as `ready` and the c
 you its questions directly. Both follow the same phases and neither asks for approval before a commit,
 push or pull request: the done check replaces it.
 
-**Plan.** Checks `docs/history/index.md` for prior plans on a related subject, writes the session plan with
+**Plan.** Checks `docs/history/index.md` for prior plans on a related subject, reads every target document
+in full (`docs/target/` at the root and in the topic's folder), writes the session plan with
 acceptance cases (one row per behaviour: given, when, then, checked by), a sub-task table (owned files,
 dependencies, acceptance check, `Runs as` tier) and the board fields (holds, exclusive resources, approved
-new dependencies, `integration`), and checks it against `design-conventions`. On approval the plan is filed
+new dependencies, `integration`) and a section "Fit with the target design", and checks it against
+`design-conventions`. A conflict between the plan and a target document stops the planning as a decision
+between changing the design and changing the wave. On approval the plan is filed
 on the board. A plan dropped instead of approved is archived right there with outcome `dropped`.
 
 **Specify.** `test-author` turns the acceptance cases into failing tests and eval items. The wave agent
@@ -42,8 +45,10 @@ claims in docs, the archived plan in `docs/history/`. A wave never runs a docume
 sweep wave (see `doc-sweep`).
 
 **Verification and done check.** Verification runs in the wave agent. The done check is a table of rows
-(acceptance cases, frozen tests unchanged, verification, eval results, documentation, backlog, history,
-changelog), each needing evidence; a failing row sends the wave back to Implement.
+(acceptance cases, frozen tests unchanged, verification, eval results, the work fits the target design,
+documentation, backlog, history, changelog), each needing evidence; a failing row sends the wave back to
+Implement. The target row is filled by the [`target-fit-check`](#target-fit-check-subagent) verdict, which
+runs once verification has passed.
 
 **Integrate and report.** Parks on an open merge hold, otherwise takes the integration lock, rebases,
 re-verifies and lands the wave by rebase and fast-forward: a pull request for `integration: pr`, a direct
@@ -127,6 +132,28 @@ for the reason its case states, and will pass once the behaviour exists. For an 
 dev dataset under the dataset lock, tagged `pending:<repo>/<wave key>`, and not run. Runs on Sonnet at
 medium effort; the wave agent briefs it with `model: "opus"` for concurrency, auth, migrations or a
 published SDK API.
+
+## `target-fit-check` (subagent)
+
+[`../.claude/agents/target-fit-check.md`](../.claude/agents/target-fit-check.md)
+
+Runs in a wave's done check, after verification, whenever the repo or the topic has binding target
+documents in `docs/target/`; it is skipped only when the plan's fit section says the plan touches none. It compares the wave's finished diff with those documents and with the plan's section "Fit
+with the target design". Deliberately **fresh**: it has not seen the implementation being written, so it
+reads the target documents in full and judges only against them, never against its own preference. The brief
+names the worktree, the plan entry, the target folders and the diff command. Runs on Opus at high effort
+with `Read`, `Grep`, `Glob` and `Bash`, so it can read and run `git diff` but edits nothing.
+
+It answers with one of three verdicts and its findings, each naming the target document and section, the
+file and line, and whether the plan asked for it:
+
+| Verdict | Meaning | What the wave does |
+|---|---|---|
+| `fits` | No finding | The target row of the done check passes |
+| `drifted` | The work departs from a target document and the plan did not ask for it, or it changes a target document the plan does not name | Back to Implement with the findings as the correction |
+| `plan contradicts target` | The work follows the approved plan and the plan contradicts a target document | The wave stops as `blocked`, with a question that offers changing the design or changing the wave |
+
+Code outside the diff that differs from the target is not a finding: the target is ahead of what is built.
 
 ## `wave-runner` (subagent)
 

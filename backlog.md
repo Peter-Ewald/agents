@@ -19,72 +19,11 @@ only asks for.
 
 | Step | Wave |
 |---|---|
-| 1 | Target design: binding documents every plan is checked against |
-| 2 | A skill for messages the user sends to other people |
-| 3 | Pilot: parallel waves on a real release |
+| 1 | A skill for messages the user sends to other people |
+| 2 | Pilot: parallel waves on a real release |
 
-Step 2 depends on nothing and may land at any time. Once step 1 has landed, the self test
-(`.claude/scripts/test_coordination.py`) runs on both machines, macOS and Windows.
-
-### Target design: binding documents every plan is checked against
-
-Waves are planned without reading the documents that describe the intended architecture and design, so
-what gets built drifts away from the target state. Reading every file under `docs/` before each plan costs
-too much, and nothing marks which documents are binding. Open thinking adds to the confusion: files such
-as `architecture_considerations.md` hold options still under discussion next to parts that are already
-decided, and a planning agent cannot tell the two apart.
-
-The path of a document says how binding it is:
-
-| Folder | Holds | Binding for a plan |
-|---|---|---|
-| `docs/target/` | Principles, the target architecture, the product specification, quality standards. The user decides what goes in, and it stays small enough to be read in full | Yes |
-| `docs/considerations/` | Open thinking: options, drafts, questions | No. A part that is decided moves to `docs/target/`, a part that is built moves to the documents that describe what is built, and it is removed here |
-| The rest of `docs/` | What is built | It describes; a wave's documentation upkeep keeps it true |
-
-A topic (a line of work with its own backlog, see `instructions.md`'s "Topics") holds its own two folders next to its backlog, for example
-`project_green/docs/target/`. What binds the whole repo sits in the root `docs/target/`. A plan reads the
-repo's and its topic's.
-
-The work is checked against the target twice. The check in planning is the main one, because there the
-user is present and can decide. The check on the finished work catches what drifted while building.
-
-**In the wave skill's Plan phase:**
-
-- The planning agent reads every target document of the repo and the topic in full.
-- The plan carries a section "Fit with the target design": the target document and section each part of
-  the plan rests on, and every conflict found. A plan that touches no target document says so there.
-- A conflict stops the planning. The user chooses between changing the design (the target document is
-  edited, in this wave or before it) and changing the wave. This holds as well when the user's own
-  instruction for the wave is what contradicts the target.
-
-**In the wave skill's Done check:**
-
-A fresh subagent, which has not seen the implementation being written, compares the wave's diff with the
-target documents and with the plan's fit section. It always runs on the strong tier (see the wave skill's
-`tiers.md`); the wave agent does not pick a cheaper one, because the check is a judgment on design and a
-missed conflict costs more than the run. It is skipped only when the fit section says the plan touches no
-target document.
-
-| The subagent finds | The wave does |
-|---|---|
-| The work fits the target | Goes on |
-| The work drifted from the plan and from the target | Goes back to Implement and fixes it, like a failing test, without a question |
-| The approved plan itself contradicts the target, which the planning check missed | Stops with a blocked question. The wave never settles it on its own |
-
-A batch wave, which cannot ask the user, therefore stops only in the third case, and its question reaches
-the user the way every blocked question does.
-
-The backlog's optional "Context for planning agents" table stays what it is, a list of pointers to
-documents that describe what is built. The `design-conventions` skill stays the place for principles that
-hold across all repos.
-
-Moving existing documents into the two folders happens per repo with the user, who decides what is
-binding; this wave delivers the rules, the plan section and the check.
-
-Done when a plan for a wave in a topic that has target documents carries the fit section, a
-contradiction planted in a trial plan is raised with the user before the plan is approved, and a drift
-planted in a trial diff is found by the subagent in the done check.
+Both steps depend on nothing and may land in either order. The self test
+(`.claude/scripts/test_coordination.py`) passes on macOS and is still to run on the Windows machine.
 
 ### A skill for messages the user sends to other people
 

@@ -13,7 +13,9 @@ the `doc-conventions` skill; this sweep is the discovery process.
 
 1. Re-read every `README.md` and every `docs/**/*.md` in the touched scope, plus the backlog of each topic: the
    paths in the repo's `## Topics` table (`board.py topics --repo <repo>`), or `backlog.md` at the repo
-   root in a repo without one.
+   root in a repo without one. `docs/target/` and `docs/considerations/` state intent and open thinking,
+   not what is built. In them check form only (links, terms, mermaid); never bring their content in line
+   with the code, and do not list a difference between target and code as a defect.
 2. Check `docs/history/index.md` (if it exists) for entries relevant to the area being swept; open the
    relevant detail files. Use them to write a sharper, better-grounded "why" for existing patterns — per
    `instructions.md`'s "Plan history" guardrail, this means synthesizing the reason into the current
